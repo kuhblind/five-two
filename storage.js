@@ -444,7 +444,7 @@ function normalizeState(state) {
       cur.implement = e.implement || 'bodyweight';
       delete cur.unilateralLoad;   // v39 only; mixed pairs are gone
       delete cur.powerCap;
-      ['power', 'scheme', 'range', 'backoffReps'].forEach((f) => {
+      ['power', 'scheme', 'range', 'backoffReps', 'linkedTo', 'linkPct', 'workReps', 'anyBell'].forEach((f) => {
         if (e[f] != null) cur[f] = e[f]; else delete cur[f];
       });
     });
@@ -457,6 +457,9 @@ function normalizeState(state) {
     if (e.range != null && !(Array.isArray(e.range) && e.range.length === 2 && num(e.range[0]) && num(e.range[1]))) delete e.range;
     if (e.backoffReps != null && !num(e.backoffReps)) delete e.backoffReps;
     if (e.scheme != null && !['topset', 'power'].includes(e.scheme)) delete e.scheme;
+    if (e.linkedTo != null && !(typeof e.linkedTo === 'string' && SAFE_ID_RE.test(e.linkedTo))) delete e.linkedTo;
+    if (e.linkPct != null && !(num(e.linkPct) && e.linkPct > 0 && e.linkPct <= 1)) delete e.linkPct;
+    if (e.workReps != null && !(num(e.workReps) && e.workReps >= 1 && e.workReps <= 20)) delete e.workReps;
     if (e.implement != null && !['barbell', 'trap_bar', 'dumbbell', 'kettlebell', 'band', 'bodyweight'].includes(e.implement)) delete e.implement;
   });
   // v39 additive state: one work weight per lift (changed by hand only; the
@@ -540,6 +543,8 @@ function normalizeState(state) {
     // a v39 journey trains seven days: Zone 2 and the Core circuit are real days
     const v39 = j.scheme === 'v39';
     if (!v39) delete j.scheme;
+    // Journey 4 loading: three work sets on the anchor and automatic steps
+    if (!(v39 && j.loading === 'work3')) delete j.loading;
     // day types end up in markup and handlers: unknown ones become a rest day
     if (typeof DAY_TYPES !== 'undefined') j.weekPlan = j.weekPlan.map((t) => (Object.prototype.hasOwnProperty.call(DAY_TYPES, t) ? t : 'REST'));
     if (!v39 && !j.weekPlan.includes('REST')) j.weekPlan[6] = 'REST';

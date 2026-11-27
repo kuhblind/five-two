@@ -108,6 +108,12 @@ const SEED_EXERCISES = [
   { id: 'trap_bar_deadlift', scheme: 'topset', backoffReps: 6, barbell: true, name: 'Trap bar deadlift', group: 'legs', measure: 'reps', bucket: '6-8', pattern: 'hinge',
     cue: 'Neutral grip, push the floor away, no rounding',
     desc: 'Stand in the middle of the bar, feet hip-width. Grip the high handles with straps on anything heavy: the grip quits long before the legs do. Chest up, back long, big breath, brace hard, then push the floor away until you stand fully tall. Squeeze the glutes at the top, no lean-back. Lower in two seconds with the same flat back. Keep two to three reps in reserve: the set ends when bar speed drops, the back rounds, or the knees cave, whichever comes first. As slot A: ramp rounds 1–2, working weight rounds 3–5. If the pull feels deep, raise the plates on blocks.' },
+  { id: 'trap_bar_medium', scheme: 'topset', linkedTo: 'trap_bar_deadlift', linkPct: 0.85, workReps: 6, barbell: true, name: 'Trap bar deadlift · medium', group: 'legs', measure: 'reps', bucket: '6-8', pattern: 'hinge',
+    cue: '85% of Thursday, every rep fast, high handles',
+    desc: 'The second trap-bar day of the week. The load is 85% of the Thursday work weight and moves when Thursday moves, never on its own. High handles, straps on, flat back, brace, then drive the floor away fast. Set the bar down and reset between reps: no bouncing. Six reps at most, and the set ends at the first change in back position. Reset your back before you bend down to take the grip.' },
+  { id: 'circuit_burst', name: 'Cardio burst', group: 'core', measure: 'secs', bucket: null, pattern: 'carry',
+    cue: 'Two minutes hard on the rower or bike',
+    desc: 'Two minutes on the rower or the bike, hard but not a sprint: you could not talk, but you could keep going. It follows every round of the trunk block. Not on the treadmill, and nothing that loads the back: Thursday is the heavy trap-bar day.' },
   { id: 'bulgarian_split_squat', range: [6, 8], name: 'Bulgarian split squat', group: 'legs', measure: 'reps', bucket: '9-12', pattern: 'lunge',
     cue: 'Rear foot on bench, per leg',
     desc: 'Rear foot laces-down on a bench, front foot about two steps ahead. Lower straight down for two seconds until the front thigh is parallel to the floor. A slight forward lean is fine; the front heel stays planted. Drive up through that heel. Per leg.' },
@@ -123,7 +129,7 @@ const SEED_EXERCISES = [
   { id: 'hip_thrust', barbell: true, name: 'Hip thrust', group: 'legs', measure: 'reps', bucket: '9-12', pattern: 'bridge',
     cue: 'Barbell on the hips, squeeze glutes at top, +5 kg a session',
     desc: 'Shoulder blades on a bench, feet flat under the knees, the barbell with a pad across the hips (from 40 kg: bar plus two 10s; the 20 kg plates clear the floor once you are past that). Lower the hips almost to the floor, then drive up through the heels until the body is one straight line from knees to shoulders. At the top, tuck the tailbone slightly and squeeze the glutes hard for two seconds. Chin tucked, ribs down; never arch the lower back. Lower with control. The most spine-sparing lift on the sheet, so it progresses fastest: +5 kg every session the top set is clean.' },
-  { id: 'single_leg_hip_thrust', range: [8, 8], name: 'Single-leg hip thrust', group: 'legs', measure: 'reps', bucket: '9-12', pattern: 'bridge',
+  { id: 'single_leg_hip_thrust', range: [8, 12], name: 'Single-leg hip thrust', group: 'legs', measure: 'reps', bucket: '9-12', pattern: 'bridge',
     cue: 'One foot down, per leg',
     desc: 'A hip thrust with one foot down and the other leg held straight. Same rules: drive through the heel, keep the hips level, hold the two-second squeeze at the top, no back arch. Per leg.' },
   { id: 'box_step_up', name: 'Box step-up', group: 'legs', measure: 'reps', bucket: '13-16', pattern: 'lunge',
@@ -147,7 +153,7 @@ const SEED_EXERCISES = [
   { id: 'wall_sit', name: 'Wall sit', group: 'legs', measure: 'secs', bucket: null, pattern: 'hold',
     cue: 'Knees at 90°, back flat on wall',
     desc: 'Back flat against the wall. Slide down until the thighs are parallel and the knees sit at 90° directly above the ankles. Hands off the legs, breathe continuously, never hold the breath. Best done FRESH on non-leg days, several two-minute holds; start shallower and progress the angle over weeks. Logged in seconds.' },
-  { id: 'slider_leg_curl', name: 'Slider leg curl', group: 'legs', measure: 'reps', bucket: '9-12', pattern: 'bridge',
+  { id: 'slider_leg_curl', range: [8, 12], name: 'Slider leg curl', group: 'legs', measure: 'reps', bucket: '9-12', pattern: 'bridge',
     cue: 'Bridge up, curl the heels in, hips stay high',
     desc: 'On your back, heels on sliders, a towel on smooth floor, or a Swiss ball. Bridge the hips up and keep them up. Curl the heels toward the glutes for two seconds, then push them slowly back out over three seconds without the hips dropping. The best hamstring builder without a machine. Shorten the range before you let the hips sag.' },
   { id: 'seated_calf_raise', name: 'Seated calf raise', group: 'legs', measure: 'reps', bucket: '13-16', pattern: 'raise',
@@ -217,10 +223,10 @@ const SEED_EXERCISES = [
   { id: 'chin_up_negative', name: 'Chin-up negative', group: 'upper', measure: 'reps', bucket: '3-5', pattern: 'pull',
     cue: 'Jump to the top, 5 s down, step off',
     desc: 'Box or jump to the top of a chin-up (chin over the bar, palms facing you), then lower yourself over a full five seconds to straight arms and step off. No pulling up: the lowering is the whole exercise. Three reps, three sets. A step on the way to full pull-ups, after the inverted row feels easy.' },
-  { id: 'band_assisted_pull_up', range: [4, 4], loadable: true, name: 'Band-assisted pull-up', group: 'upper', measure: 'reps', bucket: '6-8', pattern: 'pull',
+  { id: 'band_assisted_pull_up', range: [5, 8], loadable: true, name: 'Band-assisted pull-up', group: 'upper', measure: 'reps', bucket: '6-8', pattern: 'pull',
     cue: 'Band under the feet, full range',
     desc: 'A long band looped over the bar and under one foot or knee takes part of your bodyweight at the bottom of the hang. Pull to chin over the bar, lower over three seconds, full range every rep. The last step before full pull-ups. Progress by a thinner band, not by more reps. The kg field logs the band level (0 = heaviest band).' },
-  { id: 'inverted_row', range: [8, 10], loadable: true, name: 'Inverted row', group: 'upper', measure: 'reps', bucket: '9-12', pattern: 'pull',
+  { id: 'inverted_row', range: [8, 12], loadable: true, name: 'Inverted row', group: 'upper', measure: 'reps', bucket: '9-12', pattern: 'pull',
     cue: 'Body under the bar, chest to the bar, heels down',
     desc: 'Set a barbell in a rack or rings at about hip height. Hang underneath with straight arms, body one rigid line from heels to head, glutes and belly squeezed. Pull until the chest touches the bar with the elbows driving back past the ribs, squeeze one second, then lower over three seconds to straight arms. It is a horizontal pull with the feet on the floor: no dead hang, and the trunk is braced the whole time. Progress by walking the feet further out, then by raising them onto a bench. The kg field = added weight on the chest; 0 = bodyweight.' },
   { id: 'shoulder_matrix', name: 'Shoulder matrix', group: 'upper', measure: 'reps', bucket: '13-16', pattern: 'raise',
@@ -360,17 +366,17 @@ const SEED_EXERCISES = [
   { id: 'renegade_row', name: 'Renegade row', group: 'mixed', measure: 'reps', bucket: '9-12', pattern: 'pull',
     cue: 'Plank on DBs, row without twisting',
     desc: 'High plank with the hands on two dumbbells, feet set wide. Row one bell to the hip while the rest of the body stays dead still: hips level, zero twist. The plank is the real exercise. Lower with control, then alternate arms. Slow rows beat fast wobbly ones.' },
-  { id: 'farmers_carry', name: "Farmer's carry", group: 'mixed', measure: 'secs', bucket: null, pattern: 'carry',
-    cue: 'Heavy DBs, tall posture',
-    desc: 'Pick up the heaviest dumbbells you can hold with good posture: stand tall, shoulders back and down, ribs stacked over hips. Walk with short quick steps, eyes forward. The moment posture cracks, set them down; the set is over. Logged in seconds.' },
+  { id: 'farmers_carry', anyBell: true, range: [40, 40], name: "Farmer's carry", group: 'mixed', measure: 'secs', bucket: null, pattern: 'carry',
+    cue: 'Two bells from a raised start, tall posture',
+    desc: 'Two equal bells: dumbbells, or the kettlebell pair. Start them on a step or box at about trap-bar handle height, never from the floor: the back rounds when you bend to take the grip. Pick up the heaviest bells you can hold with good posture: stand tall, shoulders back and down, ribs stacked over hips. Walk with short quick steps, eyes forward. The moment posture cracks, set them down; the set is over. Logged in seconds.' },
   { id: 'trap_bar_carry', range: [30, 30], name: 'Trap-bar carry', group: 'mixed', measure: 'secs', bucket: null, pattern: 'carry',
     cue: 'The loaded trap bar, walk tall, short steps',
     desc: 'Stand inside the trap bar with the plates already on it from the deadlift, high handles, straps on. Stand up as for the deadlift, then walk with short quick steps, eyes forward, ribs stacked over hips. The bar sits centred so there is no forward lean and no side load; the whole job is posture and grip under 60+ kg. Set it down the moment posture cracks. This is the heavy D slot on Legs 2 on purpose: the dumbbells cap at 24 kg, the bar does not. Logged in seconds.' },
-  { id: 'suitcase_carry', name: 'Suitcase carry', group: 'mixed', measure: 'secs', bucket: null, pattern: 'carry',
+  { id: 'suitcase_carry', anyBell: true, name: 'Suitcase carry', group: 'mixed', measure: 'secs', bucket: null, pattern: 'carry',
     cue: 'One-sided carry, stay level, per side',
     desc: 'One heavy dumbbell on one side. Walk tall and perfectly level with no lean to either side; the core fights the tilt the entire time. Shoulders square, free arm relaxed. Swap sides halfway. Logged in seconds per side.' },
   // v39 additions
-  { id: 'db_overhead_press', range: [6, 8], name: 'DB overhead press', group: 'upper', measure: 'reps', bucket: '6-8', pattern: 'press',
+  { id: 'db_overhead_press', range: [8, 10], name: 'DB overhead press', group: 'upper', measure: 'reps', bucket: '6-8', pattern: 'press',
     cue: 'Neutral grip, press strict, ribs down',
     desc: 'Seated or standing, a dumbbell at each shoulder with the palms facing each other. Squeeze the glutes and keep the ribs down. Press both dumbbells straight up until the arms lock, with the biceps beside the ears. Lower to the shoulders over two seconds. The neutral grip is the shoulder-friendly path. There is no leg drive and no lean back.' },
   { id: 'body_saw', name: 'Body saw', group: 'core', measure: 'reps', bucket: '9-12', pattern: 'core',
@@ -481,7 +487,7 @@ const TRAVEL_SUBS = {
    listed is bodyweight, where the kg field is added load. */
 const IMPLEMENTS = {
   barbell: ['box_squat', 'paused_box_squat', 'hip_thrust', 'bench_press', 'overhead_press', 'landmine_press'],
-  trap_bar: ['trap_bar_deadlift', 'trap_bar_carry'],
+  trap_bar: ['trap_bar_deadlift', 'trap_bar_medium', 'trap_bar_carry'],
   dumbbell: ['reverse_lunge', 'deficit_reverse_lunge', 'goblet_squat', 'bulgarian_split_squat', 'lateral_lunge',
     'romanian_deadlift', 'single_leg_rdl', 'single_leg_hip_thrust', 'box_step_up', 'lateral_box_step', 'calf_raise',
     'seated_calf_raise', 'tibialis_raise', 'loaded_single_leg_stand', 'db_bench_press', 'incline_db_press',
@@ -558,16 +564,52 @@ const J3_SCOREBOARD = [
   { ex: 'trap_bar_deadlift' }, { ex: 'bench_press' }, { ex: 'overhead_press' }, { ex: 'bulgarian_split_squat' },
 ];
 
+/* ---------- Journey 4 (scheme 'v39', loading 'work3') ----------
+   The Journey 3 week with one loading change: the P2 anchor is one warm-up,
+   then three work sets at one weight (engine.js: prescribe). Monday's anchor
+   is the trap bar at 85% of Thursday's work weight for sixes. The app steps
+   the work weight after a session when the rule is met (stepVerdict); holding
+   is one tap on the summary. */
+const J4_BLOCKS = {
+  LEGS1:  ['bulgarian_split_squat', 'trap_bar_medium', 'single_leg_hip_thrust', 'slider_leg_curl', 'tempo_curl'],
+  LEGS2:  ['deficit_reverse_lunge', 'trap_bar_deadlift', 'farmers_carry', 'nordic_curl', 'tempo_curl'],
+  UPPER1: ['chest_supported_row', 'bench_press', 'incline_triceps_ext', 'db_overhead_press', 'face_pull'],
+  UPPER2: ['inverted_row', 'overhead_press', 'push_up_plus', 'band_assisted_pull_up', 'face_pull'],
+};
+
+/* Journey 4 opens on the weights earned in Journey 3 (review 27 Nov 2026).
+   These overwrite the work weight; lifts not listed keep theirs. */
+const J4_START = {
+  trap_bar_deadlift: 80.5, bench_press: 65, overhead_press: 42.5,
+  bulgarian_split_squat: { w: 20, count: 2 }, deficit_reverse_lunge: { w: 20, count: 2 },
+  chest_supported_row: { w: 24, count: 2 }, single_leg_hip_thrust: { w: 20, count: 1 },
+  db_overhead_press: { w: 16, count: 2 }, tempo_curl: { w: 12, count: 2 },
+  incline_triceps_ext: { w: 12, count: 2 }, farmers_carry: { w: 24, count: 2 },
+};
+
+const J4_SCOREBOARD = J3_SCOREBOARD;
+
+/* The five rules that move weight and reps. Shown on Home and, one at a
+   time, on the exercise they govern. */
+const GOLDEN_RULES = [
+  { key: 'anchor', text: '4-set lift: one warm-up, then three work sets at one weight. All three clean: up one step next time.' },
+  { key: 'range', text: '5-set lift: stay in the rep range. Up only when all four work sets reach the top.' },
+  { key: 'miss', text: 'Missed twice: 10% off, then rebuild.' },
+  { key: 'back', text: 'A set ends at the first change in back position, whatever the count. Trap bar: six reps at most.' },
+  { key: 'light', text: 'Light slots stay light. The 2- and 1-set lifts end with reps to spare, never a max.' },
+];
+
 /* Core and stability day: a two-block circuit, not a pyramid. A station is a
    fixed exercise (`ex`) or a choice (`options`); `rounds` limits a station to
    some rounds of its block; `next` is the progression line under it. */
 const CORE_CIRCUIT = [
   { name: 'Trunk and hips', rounds: 3, stations: [
-    { ex: 'suitcase_carry', dose: '40 m each side', next: 'More distance, then a slower walk' },
-    { options: ['body_saw', 'ab_rollout', 'dead_bug', 'pallof_press'], default: 'body_saw' },
-    { ex: 'copenhagen_plank', secs: 30, sides: true, next: 'Up to 40 s, then the long lever' },
+    { ex: 'suitcase_carry', dose: '20–40 m each side', next: 'The 32 kg kettlebell at 20 m, then out to 40 m' },
+    { options: ['body_saw', 'ab_rollout', 'dead_bug', 'pallof_press'], default: 'body_saw', next: 'Body saw 3 × 10 easy: switch to the ab rollout' },
+    { ex: 'copenhagen_plank', secs: 30, sides: true, next: 'Long lever (foot on the bench) from 20 s, up to 40 s' },
     { ex: 'loaded_single_leg_stand', secs: 30, sides: true, next: 'Eyes closed, then a heavier dumbbell' },
     { ex: 'spanish_squat', secs: 45, rounds: [1, 2], next: 'Longer hold' },
+    { ex: 'circuit_burst', secs: 120, next: 'Hard but not a sprint. Rower or bike' },
   ] },
   { name: 'Shoulder blades', rounds: 2, stations: [
     { options: ['supported_scap_shrug', 'active_hang'], default: 'supported_scap_shrug' },

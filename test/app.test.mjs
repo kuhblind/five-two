@@ -70,7 +70,7 @@ has('fresh install: no render error', A.html(), BROKEN, false);
 ['journal', 'progress', 'program', 'settings', 'activation', 'deactivation'].forEach((v) => has('fresh install: ' + v + ' renders', A.view(v), BROKEN, false));
 has('settings: equipment section', A.view('settings'), 'Equipment · home');
 has('settings: sprint lead-in', A.html(), 'Sprint lead-in');
-is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v43', 13]);
+is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v44', 13]);
 is('sw cache name matches the app version', /const CACHE = 'fivetwo-(v\d+)'/.exec(read('sw.js'))[1], A.$('APP_VERSION'));
 is('sw caches every script the page loads',
   [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((f) => !read('sw.js').includes(`'${f}'`)), []);
@@ -201,7 +201,7 @@ has('circuit: round of rounds', html, 'Round 1 of 3');
 has('circuit: body saw preselected', html, `chip on" onclick="circuitPick(1, 'body_saw')"`);
 is('circuit: three alternatives', (html.match(/class="chip " onclick="circuitPick\(1, /g) || []).length, 3);
 has('circuit: suitcase carry dose and kg', html, '40 m each side · 24 kg');
-has('circuit: next line', html, 'Next: Up to 40 s, then the long lever');
+has('circuit: next line', html, 'Next: Long lever (foot on the bench) from 20 s, up to 40 s');
 has('circuit: session clock', html, 'id="upclock"');
 A.$("circuitPick(1, 'dead_bug')");
 A.$('circuitAdjust(1, \'amount\', 1)');
@@ -214,9 +214,9 @@ A.offset += 30000; A.$('timerTick()');
 is('timed station: switches sides with a fresh count', [A.$('timer.side'), A.$('clockText()')], [2, '3']);
 A.offset += 33100; A.$('timerTick()');
 is('timed station: marks itself done', [!!A.S().current.done[2], A.$('timer')], [true, null]);
-is('round 1 has the Spanish squat', A.$('circuitStations(S.current).length'), 5);
+is('round 1 has the Spanish squat and the burst', A.$('circuitStations(S.current).length'), 6);
 A.$('circuitNext()'); A.$('circuitNext()');
-is('round 3 drops the Spanish squat', [A.S().current.round, A.$('circuitStations(S.current).length')], [3, 4]);
+is('round 3 drops the Spanish squat', [A.S().current.round, A.$('circuitStations(S.current).length')], [3, 5]);
 has('the chosen option is remembered for the session', A.html(), `chip on" onclick="circuitPick(1, 'dead_bug')"`);
 has('each option keeps its own dose', A.html(), '9 reps');
 A.$('circuitNext()');
@@ -411,6 +411,82 @@ is('no render errors were logged', A.errors || [], []);
 const B = boot(A.saved(), MON + A.offset);
 is('the saved state reloads unchanged', [B.S().sessions.length, JSON.stringify(B.S().work), B.S().journeys.length], [A.S().sessions.length, JSON.stringify(A.S().work), A.S().journeys.length]);
 has('… and renders', B.html(), BROKEN, false);
+
+// ---------- Journey 4: three work sets, automatic steps, golden rules ----------
+{
+  const MON4 = new Date('2026-11-30T08:00:00').getTime();
+  const G = boot(null, MON4);
+  G.$("S.work.trap_bar_deadlift = { weight: 78 }; S.work.db_overhead_press = { weight: 20, count: 2 }");
+  G.els.njDate = { value: '2026-11-30' };
+  G.els.njProg = { value: 'j4' };
+  G.$('newJourney()');
+  const j4 = G.$('journey()');
+  is('J4: scheme and loading', [j4.scheme, j4.loading], ['v39', 'work3']);
+  is('J4: Monday and Thursday anchors', [j4.blocks.early.LEGS1[1], j4.blocks.early.LEGS2[1], j4.blocks.early.LEGS2[2]], ['trap_bar_medium', 'trap_bar_deadlift', 'farmers_carry']);
+  is('J4: earned weights overwrite the old ones', [G.S().work.trap_bar_deadlift, G.S().work.overhead_press, G.S().work.db_overhead_press], [{ weight: 80.5 }, { weight: 42.5 }, { weight: 16, count: 2 }]);
+  is('J4: the Monday lift has no work weight of its own', 'trap_bar_medium' in G.S().work, false);
+  let h = G.view('home');
+  has('J4: golden rules on Home', h, 'Golden rules');
+  has('J4: rule 4 on Home', h, 'Trap bar: six reps at most.');
+  G.view('program');
+  is('J4: program label for Thursday', G.$("slotSchemeLabel(ex('trap_bar_deadlift'), 1, 'work3')"), 'warm-up, then 3 × 5');
+  has('J4: program shows the Monday link', G.html(), '85% of Trap bar deadlift · 3 × 6');
+  G.view('home');
+
+  // Monday: split squat + trap bar at 85% of Thursday
+  G.$("startSession(1, 0, 'home')");
+  G.$('commitRound()'); G.$('finishCardio()');
+  let en = G.S().current.roundEntries[1];
+  is('J4 Mon: round 2 is the trap-bar warm-up', [en.ex, en.role], ['trap_bar_medium', 'Warm-up']);
+  G.$('commitRound()'); G.$('finishCardio()');
+  en = G.S().current.roundEntries[1];
+  is('J4 Mon: work set is 6 × 68', [en.role, en.amount, en.weight], ['Work set', 6, 68]);
+  has('J4 Mon: rule line on the linked lift', G.html(), '85% of Trap bar deadlift. Every rep fast');
+  has('J4 Mon: trap-bar back rule', G.html(), 'Six reps at most. Stop at the first change in back position.');
+  runPyramid(G);
+  let s = G.S().sessions[G.S().sessions.length - 1];
+  is('J4 Mon: Thursday weight untouched', G.S().work.trap_bar_deadlift, { weight: 80.5 });
+  is('J4 Mon: split squat at 6s holds', s.steps.find((r) => r.ex === 'bulgarian_split_squat').verdict, 'hold');
+  is('J4 Mon: no verdict for the linked lift', s.steps.some((r) => r.ex === 'trap_bar_medium'), false);
+  has('J4 Mon: summary shows Next time', G.html(), 'Next time');
+
+  // Thursday: three clean fives at 80.5 → 83, with a one-tap hold
+  G.view('home');
+  G.$("startSession(1, 3, 'home')");
+  runPyramid(G, (round, entries) => {
+    const t = entries.find((x) => x.ex === 'trap_bar_deadlift');
+    if (t && round >= 3) is('J4 Thu: round ' + round + ' work set 5 × 80.5', [t.role, t.amount, t.weight], ['Work set', 5, 80.5]);
+  });
+  s = G.S().sessions[G.S().sessions.length - 1];
+  const step = s.steps.find((r) => r.ex === 'trap_bar_deadlift');
+  is('J4 Thu: trap bar steps 80.5 → 83', [step.verdict, step.to, G.S().work.trap_bar_deadlift], ['up', { weight: 83 }, { weight: 83 }]);
+  has('J4 Thu: summary offers Hold', G.html(), '>Hold<');
+  is('J4 Thu: no step for the carry', s.steps.some((r) => r.ex === 'farmers_carry'), false);
+  G.$(`toggleHold('${s.id}', 'trap_bar_deadlift')`);
+  is('J4 Thu: Hold restores 80.5', [G.S().work.trap_bar_deadlift, s.steps.find((r) => r.ex === 'trap_bar_deadlift').held], [{ weight: 80.5 }, true]);
+  G.$(`toggleHold('${s.id}', 'trap_bar_deadlift')`);
+  is('J4 Thu: taking the step again → 83', G.S().work.trap_bar_deadlift, { weight: 83 });
+  is('J4: Monday follows Thursday (85% of 83)', G.$("scaleLoad(ex('trap_bar_medium'), kitFor(null), workFor('trap_bar_deadlift'), 0.85)"), { weight: 70.5 });
+  is('J4: steps survive a reload', G.saved().sessions.filter((x) => Array.isArray(x.steps)).length, 2);
+
+  // a hotel-room session never moves the home weight
+  G.view('home');
+  G.$("startSession(1, 4, 'hotel')");
+  runPyramid(G);
+  is('J4: hotel room makes no steps', 'steps' in G.S().sessions[G.S().sessions.length - 1], false);
+
+  // a bike sprint logs time only and keeps the treadmill memory
+  G.$("S.lastSprintRounds = [{ slope: 3, speed: 13 }]; S.lastSprint = { slope: 7, speed: 18 }");
+  G.view('home');
+  G.$("startSession(1, 5, 'home')");
+  G.$("S.current.modality = 'Bike'");
+  G.$("startSprint(30)"); G.$("sprintRepDone()");
+  is('bike sprint: no slope or speed on the interval', Object.keys(G.S().current.sprints[0]).sort(), ['kind', 'secs']);
+  G.$("finishSprintSession(1, 5)");
+  is('bike sprint: treadmill memory untouched', G.S().lastSprintRounds, [{ slope: 3, speed: 13 }]);
+  ['journal', 'progress', 'program', 'settings', 'home'].forEach((vw) => has('J4: ' + vw + ' renders', G.view(vw), BROKEN, false));
+  is('J4: no render errors', G.errors || [], []);
+}
 
 // ---------- the real export, when present ----------
 const fixture = process.env.FIVE_TWO_FIXTURE;

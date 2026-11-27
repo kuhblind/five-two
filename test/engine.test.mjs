@@ -6,7 +6,7 @@ import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../engine.js', import.meta.url), 'utf8');
 const E = new Function(`${src}
   return { buildableTotals, platesPerSide, loadTotal, dumbbellLadder, loadOptions, scaleLoad, stepLoad, fmtLoad,
-    slotScheme, prescribe, prescribedSet, plateauSince, backfillOffer, topSet,
+    slotScheme, prescribe, prescribedSet, plateauSince, backfillOffer, topSet, stepVerdict,
     leadTimer, leadCount, slopePrefill };`)();
 
 let pass = 0, fail = 0;
@@ -145,6 +145,41 @@ is('the logged interval is 20 seconds net', [t.total, (t.endTs - t.startTs) / 10
 is('no lead-in → the clock runs at once', E.leadCount(E.leadTimer(1000000, 20, 0), 1000000), 0);
 is('slope prefill adds 0.5', E.slopePrefill(4), 4.5);
 is('slope prefill caps at 15', E.slopePrefill(15), 15);
+
+// ---------- Journey 4: work3 loading and the step verdict ----------
+const HOME4 = { bars: { barbell: 20, trap_bar: 18 }, platePairs: [25, 20, 15, 10, 5, 1.25, 1.25],
+  dumbbells: [8, 12, 16, 18, 20, 24], kettlebells: [4, 16, 18] };
+const HOME4P = Object.assign({}, HOME4, { platePairs: [25, 20, 15, 10, 5, 2.5, 1.25, 1.25], dumbbells: [8, 12, 16, 18, 20, 22.5, 24] });
+const MED = { id: 'trap_bar_medium', implement: 'trap_bar', measure: 'reps', scheme: 'topset', linkedTo: 'trap_bar_deadlift', linkPct: 0.85, workReps: 6 };
+const BSS4 = { id: 'bulgarian_split_squat', implement: 'dumbbell', measure: 'reps', range: [6, 8] };
+const HIPT = { id: 'single_leg_hip_thrust', implement: 'dumbbell', measure: 'reps', range: [8, 12] };
+const CARRY4 = { id: 'farmers_carry', implement: 'dumbbell', measure: 'secs', pattern: 'carry', anyBell: true, range: [40, 40] };
+const sets = (w, reps, count) => reps.map((a) => (count ? { amount: a, weight: w, count } : { amount: a, weight: w }));
+
+is('work3: anchor round 1 is a 6-rep warm-up at 75%', E.prescribe(TRAP, 1, 2, null, 'work3'), { scheme: 'topset', role: 'Warm-up', pct: 0.75, reps: [6, 6] });
+is('work3: rounds 3-5 are work sets of 5 at 100%', [3, 4, 5].map((r) => E.prescribe(TRAP, 1, r, null, 'work3').role + ' ' + E.prescribe(TRAP, 1, r, null, 'work3').pct + ' ' + E.prescribe(TRAP, 1, r, null, 'work3').reps[0]), ['Work set 1 5', 'Work set 1 5', 'Work set 1 5']);
+is('work3: without the mode the Journey 3 top set stays', E.prescribe(TRAP, 1, 3, null).role, 'Top set');
+is('linked lift: sixes at 85%', [E.prescribe(MED, 1, 3, null, 'work3').pct, E.prescribe(MED, 1, 3, null, 'work3').reps], [0.85, [6, 6]]);
+is('linked lift: 85% of 80.5 builds 68', E.prescribedSet(MED, 1, 3, { weight: 80.5 }, HOME4, 'work3').load, { weight: 68 });
+is('linked lift: 85% of 83 builds 70.5', E.prescribedSet(MED, 1, 3, { weight: 83 }, HOME4, 'work3').load, { weight: 70.5 });
+
+is('verdict: trap bar 3 × 5 at 80.5 → 83', E.stepVerdict(TRAP, 1, sets(80.5, [5, 5, 5]), { weight: 80.5 }, HOME4, null).to, { weight: 83 });
+is('verdict: the warm-up set does not count', E.stepVerdict(TRAP, 1, [{ amount: 6, weight: 60.5 }].concat(sets(80.5, [5, 5, 6])), { weight: 80.5 }, HOME4, null).verdict, 'up');
+is('verdict: one set of 4 → hold', E.stepVerdict(TRAP, 1, sets(80.5, [5, 5, 4]), { weight: 80.5 }, HOME4, null).verdict, 'hold');
+is('verdict: a set of 3 → miss', E.stepVerdict(TRAP, 1, sets(80.5, [5, 5, 3]), { weight: 80.5 }, HOME4, null).verdict, 'miss');
+is('verdict: miss after miss → about 10% down to a buildable load', E.stepVerdict(TRAP, 1, sets(80.5, [5, 4, 3]), { weight: 80.5 }, HOME4, 'miss'), { verdict: 'down', from: { weight: 80.5 }, to: { weight: 70.5 }, reason: 'Missed twice: 10% off, then rebuild.' });
+is('verdict: only two work sets logged → hold', E.stepVerdict(TRAP, 1, sets(80.5, [5, 5]), { weight: 80.5 }, HOME4, null).verdict, 'hold');
+is('verdict: bench 65 without the 2.5 pair → 70', E.stepVerdict(BENCH, 1, sets(65, [5, 5, 5]), { weight: 65 }, HOME4, null).to, { weight: 70 });
+is('verdict: bench 65 with the 2.5 pair → 67.5', E.stepVerdict(BENCH, 1, sets(65, [5, 5, 5]), { weight: 65 }, HOME4P, null).to, { weight: 67.5 });
+is('verdict: split squat at 6s holds (reps first)', E.stepVerdict(BSS4, 0, sets(20, [6, 6, 6, 6], 2), { weight: 20, count: 2 }, HOME4, null).verdict, 'hold');
+let v4 = E.stepVerdict(BSS4, 0, sets(20, [8, 8, 8, 8], 2), { weight: 20, count: 2 }, HOME4, null);
+is('verdict: 20 → 24 is a 20% jump, so it is reported, not taken', [v4.verdict, v4.next], ['hold', { weight: 24, count: 2 }]);
+is('verdict: with 22.5s on the rack the split squat steps to 22.5', E.stepVerdict(BSS4, 0, sets(20, [8, 8, 8, 8], 2), { weight: 20, count: 2 }, HOME4P, null).to, { weight: 22.5, count: 2 });
+is('verdict: P3 steps when all three reach the top', E.stepVerdict(HIPT, 2, sets(20, [12, 12, 12], 1), { weight: 20, count: 1 }, HOME4P, null).to, { weight: 22.5, count: 1 });
+is('verdict: P4 and P5 never step', [E.stepVerdict(HIPT, 3, sets(20, [12, 12], 1), { weight: 20, count: 1 }, HOME4, null), E.stepVerdict(HIPT, 4, sets(20, [12], 1), { weight: 20, count: 1 }, HOME4, null)], [null, null]);
+is('verdict: a linked lift never steps', E.stepVerdict(MED, 1, sets(68, [6, 6, 6]), { weight: 80.5 }, HOME4, null), null);
+is('verdict: a carry never steps', E.stepVerdict(CARRY4, 2, sets(24, [40, 40, 40], 2), { weight: 24, count: 2 }, HOME4, null), null);
+is('carry: dumbbells and kettlebells on one ladder', E.loadOptions(CARRY4, Object.assign({}, HOME4, { kettlebells: [4, 16, 18, 32] }), 2).map((o) => o.weight), [4, 8, 12, 16, 18, 20, 24, 32]);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

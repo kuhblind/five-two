@@ -67,6 +67,13 @@ function loadOptions(e, kit, count) {
   if (isBar(e)) {
     return buildableTotals((kit.bars || {})[e.implement] || 0, kit.platePairs || []).map((w) => ({ weight: w }));
   }
+  // a carry takes whatever bell is on the rack: dumbbells and kettlebells together
+  if (e.anyBell && isBell(e)) {
+    const n = count === 1 ? 1 : 2;
+    const seen = {};
+    return dumbbellLadder((kit.dumbbells || []).concat(kit.kettlebells || []), n)
+      .filter((o) => (seen[o.weight] ? false : (seen[o.weight] = true)));
+  }
   if (e.implement === 'dumbbell') return dumbbellLadder(kit.dumbbells || [], count === 1 ? 1 : 2);
   if (e.implement === 'kettlebell') return dumbbellLadder(kit.kettlebells || [], 1);
   return null;
@@ -155,11 +162,21 @@ function baseBackoff(e) { return (e && e.backoffReps) || 8; }
 
 /* what slot `slot` (P1 = 0) does in round `round`: a role label, the share of
    the work weight and the rep target. null for rounds the slot is not in. */
-function prescribe(e, slot, round, work) {
+function prescribe(e, slot, round, work, mode) {
   const k = round - slot;
   if (slot < 0 || slot > 4 || k < 1 || round > 5) return null;
   const scheme = slotScheme(e, slot);
   const range = exRange(e);
+  /* Journey 4 ('work3'): the anchor is one warm-up, then every round at the
+     work weight. A linked lift (Monday trap bar) runs at a share of another
+     lift's work weight: linkPct scales every round, so it never moves that
+     weight itself. */
+  if (scheme === 'topset' && mode === 'work3') {
+    const share = (e && e.linkPct) || 1;
+    const reps = (e && e.workReps) || 5;
+    if (k === 1) return { scheme, role: 'Warm-up', pct: r2(0.75 * share), reps: [6, 6] };
+    return { scheme, role: 'Work set', pct: share, reps: [reps, reps] };
+  }
   if (scheme === 'topset') {
     if (k === 1) return { scheme, role: 'Warm-up', pct: 0.75, reps: [6, 6] };
     if (k === 2) return { scheme, role: 'Top set', pct: 1, reps: [5, 5] };
@@ -177,8 +194,8 @@ function prescribe(e, slot, round, work) {
 }
 
 /* prescription plus the load it resolves to on this kit */
-function prescribedSet(e, slot, round, work, kit) {
-  const p = prescribe(e, slot, round, work);
+function prescribedSet(e, slot, round, work, kit, mode) {
+  const p = prescribe(e, slot, round, work, mode);
   if (!p) return null;
   return Object.assign({}, p, { load: scaleLoad(e, kit, work, p.pct), amount: p.reps[0] });
 }
@@ -204,6 +221,62 @@ function plateauSince(e, work, sessions, now) {
     first = s.ts; n++;
   }
   return (n >= 2 && dayNumber(now) - dayNumber(first) >= 14) ? first : null;
+}
+
+/* ---------- step verdict (Journey 4) ---------- */
+
+/* What one session says about a lift's next work weight. The default is to
+   step up when the rule is met; holding takes a tap on the summary screen.
+   Rules, by slot:
+   P2 anchor (topset): all work sets at the work weight reach the rep target
+     -> up one buildable step. A work set two or more reps short is a miss;
+     a miss right after a miss -> about 10% down.
+   P1 and P3 (straight sets in a range): every work set reaches the top of
+     the range -> up one step.
+   A step bigger than 15% is not taken: it is reported, and reps grow first.
+   P4/P5, carries, timed holds, bands and linked lifts never step.
+   `sets` = this session's sets of the lift; `prevVerdict` = the verdict of
+   the lift's last session ('miss' matters). Returns null when no rule
+   applies, else { verdict, from, to?, reason }. */
+const STEP_CAP = 0.15;
+
+function stepVerdict(e, slot, sets, work, kit, prevVerdict) {
+  if (!e || !work || e.measure !== 'reps' || e.linkedTo || e.implement === 'band') return null;
+  if (e.pattern === 'carry' || slot > 2) return null;
+  const scheme = slotScheme(e, slot);
+  const cur = loadTotal(work);
+  const atWork = (sets || []).filter((x) => Math.abs(loadTotal(x) - cur) < 0.001);
+  const range = exRange(e);
+  const anchor = scheme === 'topset';
+  const target = anchor ? ((e.workReps) || 5) : range[1];
+  const need = anchor ? 3 : (slot === 0 ? 4 : 3);
+  const from = cleanLoad(work);
+  if (atWork.length < need) return { verdict: 'hold', from, reason: 'Fewer than ' + need + ' sets at the work weight.' };
+  if (anchor && atWork.some((x) => x.amount <= target - 2)) {
+    if (prevVerdict === 'miss') {
+      const options = loadOptions(e, kit, work.count);
+      const goal = cur * 0.9;
+      let to = null;
+      if (options && options.length) {
+        const below = options.filter((o) => loadTotal(o) <= goal + 0.001);
+        to = below.length ? cleanLoad(below[below.length - 1]) : cleanLoad(options[0]);
+      } else {
+        to = Object.assign({}, from, { weight: roundTo(work.weight * 0.9, freeStep(e, kit)) });
+      }
+      return { verdict: 'down', from, to, reason: 'Missed twice: 10% off, then rebuild.' };
+    }
+    return { verdict: 'miss', from, reason: 'A work set fell two reps short. Same weight next time.' };
+  }
+  if (atWork.every((x) => x.amount >= target)) {
+    const to = stepLoad(e, kit, work, 1);
+    if (!to) return { verdict: 'hold', from, reason: 'Nothing heavier on the rack: add reps.' };
+    const jump = cur > 0 ? (loadTotal(to) - cur) / cur : 0;
+    if (cur > 0 && jump > STEP_CAP + 0.001) {
+      return { verdict: 'hold', from, next: to, reason: 'Next load is ' + Math.round(jump * 100) + '% heavier: build reps first.' };
+    }
+    return { verdict: 'up', from, to, reason: anchor ? 'All work sets reached ' + target + '.' : 'All work sets reached the top of ' + range[0] + '–' + range[1] + '.' };
+  }
+  return { verdict: 'hold', from, reason: anchor ? 'Not every work set reached ' + target + ' yet.' : 'Reps first: all sets to ' + range[1] + ', then up.' };
 }
 
 /* ---------- backfill ---------- */

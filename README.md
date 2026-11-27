@@ -31,7 +31,11 @@ Settings → Equipment lists the bars, plate pairs, dumbbells and kettlebells at
 
 ### Progression and the plateau warning
 
-There is no automatic progression. A work weight moves only when it is changed by hand, on a round at 100%. The one nudge is a plateau warning: when a lift has been trained at the same work weight for two weeks, the rounds at that weight, the session summary and the scoreboard flag it. Any step up or down clears it. Hotel-room sessions never count.
+On a Journey 3 program there is no automatic progression (Journey 4: see below). A work weight moves only when it is changed by hand, on a round at 100%. The one nudge is a plateau warning: when a lift has been trained at the same work weight for two weeks, the rounds at that weight, the session summary and the scoreboard flag it. Any step up or down clears it. Hotel-room sessions never count.
+
+### Journey 4 loading (v44)
+
+A journey started with the Journey 4 program carries `loading: 'work3'`. The P2 anchor is one warm-up of 6 at 75%, then three work sets at one weight. Monday's anchor is the trap bar at 85% of Thursday's work weight for sixes (`linkedTo`/`linkPct`): it never moves a weight of its own. After a home session `stepVerdict` (engine.js) sets the next work weight: the anchor steps when all three work sets reach 5, P1 and P3 when every work set reaches the top of the range; a work set two reps short is a miss, and a miss after a miss takes about 10% off. Steps over 15% are reported, not taken. P4/P5, carries, bands and linked lifts never step, and hotel rooms or other gyms never move the home weight. The summary shows each verdict with one tap to hold. Five golden rules sit on Home and, one at a time, under the exercise they govern. Carries take dumbbells and kettlebells from one ladder (`anyBell`). Sprints on the bike or rower log time only and leave the treadmill memory alone.
 
 ### Three choices per day
 

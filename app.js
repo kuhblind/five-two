@@ -1,6 +1,6 @@
 /* app.js — 5+2 Journeys: views, accumulator engine, cardio timer, logging */
 // keep in sync with the CACHE name in sw.js
-const APP_VERSION = 'v43';
+const APP_VERSION = 'v44';
 
 let S = loadState() || normalizeState(seedState());
 saveState(S);
@@ -80,6 +80,9 @@ function ex(id) {
 function dayType(j, dayIndex) { return j.weekPlan[dayIndex] || 'REST'; }
 
 function isV39(j) { return !!j && j.scheme === 'v39'; }
+
+/* Journey 4: three work sets on the anchor, automatic steps, golden rules */
+function loadingOf(j) { return isV39(j) && j.loading === 'work3' ? 'work3' : null; }
 
 function journeyOf(rec) { return rec ? (S.journeys.find((j) => j.id === rec.journeyId) || null) : null; }
 
@@ -654,14 +657,16 @@ function v39Entry(c, exId, slot) {
   const blank = { ex: exId, v39: true, slot, fresh: false, skipped: false, info: false, sugg: null };
   if (c.travel) {
     // hotel room: the scheme sets the reps, the second stepper is a band level
-    const p = prescribe(e, slot, c.round, null);
+    const p = prescribe(e, slot, c.round, null, loadingOf(journeyOf(c)));
     const prev = lastTravelSet(exId);
     return Object.assign(blank, { scheme: p.scheme, role: p.role, pct: p.pct, reps: p.reps, amount: p.reps[0], weight: prev ? prev.weight : 0 });
   }
   const kit = kitFor(c);
+  // a linked lift (Monday trap bar) reads another lift's work weight
+  const wid = e.linkedTo || exId;
   // a lift without a work weight yet starts at the lightest load on the rack
-  if (!S.work[exId]) S.work[exId] = scaleLoad(e, kit, { weight: 0 }, 1);
-  const p = prescribedSet(e, slot, c.round, workFor(exId), kit);
+  if (!S.work[wid]) S.work[wid] = scaleLoad(ex(wid), kit, { weight: 0 }, 1);
+  const p = prescribedSet(e, slot, c.round, workFor(wid), kit, loadingOf(journeyOf(c)));
   // inside a rep range, pick up where this round ended last time at this load
   let amount = p.reps[0];
   if (p.reps[1] > p.reps[0]) {
@@ -885,15 +890,16 @@ function sprintPrefill(n) {
   return { slope: slopePrefill(mem.slope), speed: mem.speed, remembered: true, lastSlope: mem.slope };
 }
 
+/* slope and speed are treadmill settings: a bike or rower sprint logs time only
+   and leaves the treadmill memory alone */
+function treadSprint(c) { return !!c && !c.travel && c.modality === SPRINT_MODALITIES[0]; }
+
 function sprintRepDone() {
   const c = S.current;
   if (!c || c.phase !== 'sprint' || !Array.isArray(c.sprints) || !timer) return;
-  c.sprints.push({
-    kind: c.sprints.length < 2 ? 'warm' : 'work',
-    secs: timer.total,
-    slope: c.slope,
-    speed: c.speed,
-  });
+  const rep = { kind: c.sprints.length < 2 ? 'warm' : 'work', secs: timer.total };
+  if (treadSprint(c)) { rep.slope = c.slope; rep.speed = c.speed; }
+  c.sprints.push(rep);
   stopTimer();
   // prefill the next interval from the same interval last time; if there is
   // no memory the settings simply carry forward
@@ -913,8 +919,10 @@ function finishSprintSession(week, dayIndex) {
   const work = done.filter((x) => x.kind === 'work').length;
   const activeSecs = done.reduce((a, x) => a + x.secs, 0);
   S.lastSprintMod = c.modality;
-  S.lastSprint = { slope: c.slope, speed: c.speed };
-  S.lastSprintRounds = done.slice(0, 8).map((x) => ({ slope: x.slope, speed: x.speed }));
+  if (treadSprint(c)) {
+    S.lastSprint = { slope: c.slope, speed: c.speed };
+    S.lastSprintRounds = done.slice(0, 8).map((x) => ({ slope: x.slope, speed: x.speed }));
+  }
   S.current = null;
   pushSession({
     journeyId: j.id, week, dayIndex, dayType: 'SPRINT', travel: c.travel || false,
@@ -1072,12 +1080,77 @@ function finishSession() {
     sets: c.sets, cardio: c.cardio,
   };
   if (c.gym === 'other') fields.gym = 'other';
+  const steps = sessionSteps(c);
+  if (steps.length) fields.steps = steps;
   const rec = pushSession(fields);
   S.current = null;
   releaseWake();
   stopTimer();
   save();
   go('summary', { sessionId: rec.id, fresh: true });
+}
+
+/* Journey 4: after a home session each lift's rule decides its next work
+   weight (engine.js: stepVerdict). Up and down are applied now; the summary
+   offers one tap to hold. Hotel rooms and other gyms never move the home
+   weight. */
+function sessionSteps(c) {
+  const j = journeyOf(c);
+  if (!loadingOf(j) || c.travel || c.gym === 'other') return [];
+  const kit = kitFor(c);
+  const out = [];
+  (c.slots || []).forEach((exId, slot) => {
+    const sets = (c.sets || []).filter((x) => x.ex === exId);
+    const work = workFor(exId);
+    if (!sets.length || !work) return;
+    const v = stepVerdict(ex(exId), slot, sets, work, kit, lastVerdict(exId, j.id));
+    if (!v) return;
+    const row = { ex: exId, verdict: v.verdict, from: v.from, reason: v.reason };
+    if (v.to) { row.to = v.to; S.work[exId] = Object.assign({}, v.to); }
+    if (v.next) row.next = v.next;
+    out.push(row);
+  });
+  return out;
+}
+
+/* the verdict of the lift's last session in this journey */
+function lastVerdict(exId, jid) {
+  for (let i = S.sessions.length - 1; i >= 0; i--) {
+    const s = S.sessions[i];
+    if (s.journeyId !== jid || !Array.isArray(s.steps)) continue;
+    const r = s.steps.find((x) => x && x.ex === exId);
+    if (r) return r.held ? 'hold' : r.verdict;
+  }
+  return null;
+}
+
+/* one tap on the summary: keep the old weight (or take the step after all).
+   Only while nothing else has moved the work weight since. */
+function toggleHold(sessionId, exId) {
+  const s = S.sessions.find((x) => x.id === sessionId);
+  const r = s && Array.isArray(s.steps) ? s.steps.find((x) => x && x.ex === exId) : null;
+  if (!r || !r.to || !r.from) return;
+  const cur = loadTotal(workFor(exId));
+  const want = r.held ? r.from : r.to;
+  if (Math.abs(cur - loadTotal(want)) > 0.001) return;
+  S.work[exId] = Object.assign({}, r.held ? r.to : r.from);
+  r.held = !r.held;
+  save(); render();
+}
+
+function stepRowHTML(s, r) {
+  if (!r || typeof r.ex !== 'string' || !r.from) return '';
+  const e = ex(r.ex);
+  const moved = r.to && (r.verdict === 'up' || r.verdict === 'down');
+  const want = r.held ? r.from : r.to;
+  const live = moved && Math.abs(loadTotal(workFor(r.ex)) - loadTotal(want)) < 0.001;
+  const head = moved
+    ? (r.held ? 'Hold at ' + fmtLoad(r.from, e) : fmtLoad(r.from, e) + ' → <b>' + fmtLoad(r.to, e) + '</b>')
+    : 'Stay at ' + fmtLoad(r.from, e);
+  return `<div class="set-row step-row">
+      <span>${esc(e.name)}<br><span class="muted small">${esc(r.reason || '')}${r.next ? ' Next on the rack: ' + esc(fmtLoad(r.next, e)) + '.' : ''}</span></span>
+      <span class="small">${head}${live ? `<br><button class="btn-small btn-ghost" onclick="toggleHold('${s.id}', '${r.ex}')">${r.held ? 'Take the step' : 'Hold'}</button>` : ''}</span>
+    </div>`;
 }
 
 function abandonSession() {
@@ -1326,6 +1399,7 @@ function vHome() {
     if (isV39(j) && next.week > 1 && !S.sessions.some((s) => s.journeyId === j.id && s.week === next.week && s.dayType !== 'LIGHT')) {
       html += reviewCardHTML(next.week - 1, true);
     }
+    if (loadingOf(j)) html += rulesCardHTML();
     html += scoreboardCardHTML(j);
     html += bodyweightCardHTML();
     // on a v39 journey the scapula work lives in the Core circuit and after Legs 1
@@ -1360,6 +1434,13 @@ function vHome() {
     html += `<div class="wk-label">Week ${w}</div><div class="week-grid">${days.join('')}</div>`;
   }
   return html;
+}
+
+function rulesCardHTML() {
+  return `<div class="card">
+    <h3>Golden rules</h3>
+    ${GOLDEN_RULES.map((r, i) => `<p class="small rule">${i + 1}. ${esc(r.text)}</p>`).join('')}
+  </div>`;
 }
 
 function stepperHTML(i, field, value, unit, stepDown, stepUp) {
@@ -1411,6 +1492,22 @@ function loadControlHTML(i, en, e) {
   return stepperHTML(i, 'weight', en.weight, 'kg', -step, step);
 }
 
+/* the one rule that governs this exercise right now (Journey 4) */
+function ruleLineHTML(en, e, slot) {
+  const scheme = slotScheme(e, slot);
+  const r = exRange(e);
+  const parts = [];
+  if (e.pattern === 'carry') parts.push('Grip decides the weight, never the back. Pick the bells up from a raised start.');
+  else if (e.linkedTo) parts.push('85% of ' + ex(e.linkedTo).name + '. Every rep fast, reset between reps.');
+  else if (scheme === 'topset') parts.push(en.role === 'Warm-up' ? 'Warm-up. The three work sets follow.' : 'All three work sets at ' + (e.workReps || 5) + ' clean: up one step next time.');
+  else if (slot === 0) parts.push('Up only when all four work sets reach ' + r[1] + '.');
+  else if (slot === 2 && e.measure === 'reps') parts.push('Up when all three sets reach ' + r[1] + '.');
+  else if (slot >= 3) parts.push('Light slot: stop with reps to spare.');
+  if (e.implement === 'trap_bar' && e.measure === 'reps') parts.push('Six reps at most. Stop at the first change in back position.');
+  if (e.id === 'bench_press' && (en.role === 'Warm-up')) parts.push('Safety arms set 2–3 cm below where the bar touches your chest.');
+  return parts.length ? `<p class="muted small rule-line">${esc(parts.join(' '))}</p>` : '';
+}
+
 function liftBlockHTML(c, en, i) {
   const e = ex(en.ex);
   const isReps = e.measure === 'reps';
@@ -1450,6 +1547,7 @@ function liftBlockHTML(c, en, i) {
     </div>
     ${power && !en.skipped ? `<p class="power-cue">${esc(e.cue)}. The set ends at the first slow rep.</p>` : ''}
     ${chip}
+    ${en.v39 && !en.skipped && !c.travel && loadingOf(journeyOf(c)) ? ruleLineHTML(en, e, i) : ''}
     ${en.speedSet && !en.skipped ? `<p class="muted small fresh-hint">Speed set: ~50% of your top set, 6 reps, as fast as the bar moves. Power first, then the ladder.</p>` : ''}
     ${en.info ? `<p class="muted small how-to">${esc(e.desc || e.cue || 'No description yet.')}</p>` : ''}
     ${!en.v39 && en.fresh && en.weight === 0 && isReps && !c.travel ? `<p class="muted small fresh-hint">First time: think of your max weight, then go ~25% lighter.</p>` : ''}
@@ -1511,7 +1609,7 @@ function vWorkout() {
   const cm = c.cardioMin || S.settings.cardioMinutes;
   return `<div class="topbar"><span class="title">${title}</span><span class="muted">Cardio ${c.round}/5</span></div>
     <div class="progress-dots">${dots}</div>
-    ${v39 && c.round <= 2 ? '<p class="center easy-line">Easy pace. The top set is next.</p>' : ''}
+    ${v39 && c.round <= 2 ? `<p class="center easy-line">Easy pace. ${loadingOf(journeyOf(c)) ? 'The work sets are next.' : 'The top set is next.'}</p>` : ''}
     <div class="timer-wrap">
       ${noTimer
         ? `<div class="timer-clock tappable" role="button" aria-label="start timer" onclick="startTimer(cardioSecs(S.current)); render()">${cm}:00</div>
@@ -1593,7 +1691,7 @@ function vSprint() {
   const label = isWarm ? 'Warm-up ' + (n + 1) + ' of 2 · 30 s' : 'Sprint ' + (n - 1) + ' of 6 · 20 s';
   const doneRows = c.sprints.map((sp, i) =>
     `<div class="set-row"><span>${i < 2 ? 'Warm-up ' + (i + 1) : 'Sprint ' + (i - 1)} · ${sp.secs} s</span>
-      <span class="muted small">${sp.speed} km/h · ${sp.slope} %</span></div>`).join('');
+      <span class="muted small">${sp.speed != null ? sp.speed + ' km/h · ' + sp.slope + ' %' : ''}</span></div>`).join('');
   const lead = S.settings.sprintLeadIn;
   let main;
   if (c.cooper) {
@@ -1633,8 +1731,8 @@ function vSprint() {
     const mem = sprintMemory(n);
     main = `<div class="card highlight">
       <h3>${label}</h3>
-      <p class="muted small">Set the treadmill first. ${lead > 0 ? 'The clock counts ' + lead + ' down, then runs ' + secs + ' s.' : 'The clock starts on the tap.'}${mem.remembered ? ' This interval last time: ' + mem.speed + ' km/h · ' + mem.slope + ' %' + (!isWarm ? ', slope prefilled + 0.5.' : '.') : ''}</p>
-      <div class="row mt" style="justify-content:center; gap:1rem; flex-wrap:wrap">
+      <p class="muted small">${treadSprint(c) ? 'Set the treadmill first. ' : ''}${lead > 0 ? 'The clock counts ' + lead + ' down, then runs ' + secs + ' s.' : 'The clock starts on the tap.'}${mem.remembered && treadSprint(c) ? ' This interval last time: ' + mem.speed + ' km/h · ' + mem.slope + ' %' + (!isWarm ? ', slope prefilled + 0.5.' : '.') : ''}</p>
+      <div class="row mt" style="justify-content:center; gap:1rem; flex-wrap:wrap${treadSprint(c) ? '' : '; display:none'}">
         <div class="stepper">
           <button onclick="S.current.speed=Math.max(0,Math.round((S.current.speed-0.5)*2)/2);scheduleSave();render()" aria-label="slower">−</button>
           <input class="val" inputmode="decimal" value="${c.speed}" onchange="S.current.speed=clampNum(this.value,0,30,12);scheduleSave();render()" aria-label="speed in km per h">
@@ -2208,6 +2306,11 @@ function vSummary() {
       ${sessionModeLabel(s) ? `<p class="muted small">${sessionModeLabel(s).slice(3)}</p>` : ''}
       ${sessionDetailHTML(s)}
     </div>
+    ${Array.isArray(s.steps) && s.steps.length ? `<div class="card highlight">
+      <h3>Next time</h3>
+      <p class="muted small">The rules have set your next work weights. Hold keeps the old one.</p>
+      ${s.steps.map((r) => stepRowHTML(s, r)).join('')}
+    </div>` : ''}
     ${blockOffer}
     ${plateaus}
     <div class="banner">Deactivate: 10–15 min stretch + breathing, then refuel within 20–30 min (protein + fluids).
@@ -2248,7 +2351,7 @@ function sessionDetailHTML(s) {
     if (sp.test) return `<p class="big">12-minute test · ${sp.test.meters} m</p><p class="muted small">${esc(sp.modality || '')}</p>`;
     const rows = Array.isArray(sp.sprints) ? sp.sprints.map((x, i) =>
       `<div class="set-row"><span>${i < 2 ? 'Warm-up ' + (i + 1) : 'Sprint ' + (i - 1)} · ${x.secs} s</span>
-        <span class="muted small">${x.speed} km/h · ${x.slope} %</span></div>`).join('') : '';
+        <span class="muted small">${x.speed != null ? x.speed + ' km/h · ' + x.slope + ' %' : ''}</span></div>`).join('') : '';
     return `<p class="big">${esc(sp.modality)} · ${sp.intervals} sprints · ${sp.minutes} min</p>${rows}`;
   }
   if (s.dayType === 'REST') {
@@ -2398,10 +2501,14 @@ function vReadingInline(ideas) {
 }
 
 /* what a slot does on a v39 journey, for the Program screen */
-function slotSchemeLabel(e, slot) {
+function slotSchemeLabel(e, slot, mode) {
   const scheme = slotScheme(e, slot);
   const r = exRange(e);
   const range = (r[0] === r[1] ? r[0] : r[0] + '–' + r[1]) + (e.measure === 'secs' ? ' s' : ' reps');
+  if (scheme === 'topset' && mode === 'work3') {
+    const reps = e.workReps || 5;
+    return e.linkedTo ? Math.round((e.linkPct || 1) * 100) + '% of ' + ex(e.linkedTo).name + ' · 3 × ' + reps : 'warm-up, then 3 × ' + reps;
+  }
   if (scheme === 'topset') return 'top set of 5, back-off ' + baseBackoff(e);
   if (scheme === 'power') return 'power · fast sets of 5';
   if (scheme === 'volume') return 'volume · ' + range;
@@ -2422,7 +2529,7 @@ function programDaysHTML(j) {
       <div class="row exhead">
         <span class="pattern-ico">${patternIcon(e.pattern, 30)}</span>
         <div><b>${v39 ? 'P' + (i + 1) : 'ABCDE'[i]}</b> · ${esc(e.name)}<br>
-          <span class="muted small">${v39 ? slotSchemeLabel(e, i) : (e.bucket ? 'target ' + esc(e.bucket) : 'time-based')} · ${esc(e.group)}</span></div>
+          <span class="muted small">${v39 ? slotSchemeLabel(e, i, loadingOf(j)) : (e.bucket ? 'target ' + esc(e.bucket) : 'time-based')} · ${esc(e.group)}</span></div>
       </div>
       <button class="btn-small btn-ghost" onclick="view.editSlot=${i};render()">Swap</button>
     </div>`;
@@ -2702,6 +2809,7 @@ function vSettings() {
       ${view.nj
         ? `<label class="field" for="njProg">Program</label>
           <select id="njProg">
+            <option value="j4">Journey 4 · 3 work sets, automatic steps · ${WEEK_PLAN_J3.map((t) => esc(dayLabel(t))).join(' · ')}</option>
             <option value="j3">Journey 3 · ${WEEK_PLAN_J3.map((t) => esc(dayLabel(t))).join(' · ')}</option>
             <option value="keep">Keep the current days and swaps</option>
           </select>
@@ -2757,12 +2865,24 @@ function journey3Program() {
   };
 }
 
+/* Journey 4: the Journey 3 week, three work sets on the anchor, automatic steps */
+function journey4Program() {
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  return {
+    scheme: 'v39', loading: 'work3', weekPlan: WEEK_PLAN_J3.slice(),
+    blocks: { early: copy(J4_BLOCKS), late: copy(J4_BLOCKS) },
+    scoreboard: copy(J4_SCOREBOARD), start: J4_START, force: true,
+  };
+}
+
 /* starting work weights of a v39 journey; a lift that already has a work
-   weight keeps it */
-function seedWork() {
-  Object.keys(J3_START).forEach((id) => {
-    if (S.work[id] || !S.exercises[id]) return;
-    const v = J3_START[id];
+   weight keeps it, unless the program sets its start (Journey 4 opens on the
+   weights earned in Journey 3) */
+function seedWork(start, force) {
+  const map = start || J3_START;
+  Object.keys(map).forEach((id) => {
+    if ((S.work[id] && !force) || !S.exercises[id]) return;
+    const v = map[id];
     S.work[id] = typeof v === 'number' ? { weight: v } : { weight: v.w, count: v.count };
   });
 }
@@ -2772,13 +2892,13 @@ function newJourney() {
   if (!j) { resetAll(); return; }
   const progEl = document.getElementById('njProg');
   const dateEl = document.getElementById('njDate');
-  const useJ3 = !progEl || progEl.value === 'j3';
+  const choice = progEl ? progEl.value : 'j4';
   const start = dateEl && /^\d{4}-\d{2}-\d{2}$/.test(dateEl.value) ? dateEl.value : localDate();
   const n = S.journeys.length + 1;
   if (!confirm('Start Journey ' + n + ' on ' + start + '?' + (S.current ? ' The session in progress is discarded.' : ''))) return;
   const copy = (x) => JSON.parse(JSON.stringify(x));
-  const prog = useJ3 ? journey3Program()
-    : { scheme: j.scheme, weekPlan: j.weekPlan.slice(), blocks: copy(j.blocks), scoreboard: copy(j.scoreboard || []) };
+  const prog = choice === 'j4' ? journey4Program() : choice === 'j3' ? journey3Program()
+    : { scheme: j.scheme, loading: j.loading, weekPlan: j.weekPlan.slice(), blocks: copy(j.blocks), scoreboard: copy(j.scoreboard || []) };
   const nj = {
     id: 'j' + Date.now(),
     name: 'Journey ' + n,
@@ -2789,7 +2909,8 @@ function newJourney() {
     scoreboard: prog.scoreboard,
   };
   if (prog.scheme) nj.scheme = prog.scheme;
-  if (isV39(nj)) seedWork();
+  if (prog.loading) nj.loading = prog.loading;
+  if (isV39(nj)) seedWork(prog.start, prog.force);
   S.journeys.push(nj);
   S.activeJourneyId = nj.id;
   S.current = null;
