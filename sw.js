@@ -1,5 +1,5 @@
 /* sw.js — cache-first offline shell */
-const CACHE = 'fivetwo-v44';
+const CACHE = 'fivetwo-v45';
 const ASSETS = [
   '.', 'index.html', 'styles.css', 'app.js', 'data.js', 'storage.js', 'engine.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',

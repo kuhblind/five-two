@@ -75,6 +75,12 @@ function loadOptions(e, kit, count) {
       .filter((o) => (seen[o.weight] ? false : (seen[o.weight] = true)));
   }
   if (e.implement === 'dumbbell') return dumbbellLadder(kit.dumbbells || [], count === 1 ? 1 : 2);
+  // added load on a bodyweight lift: the weight vest, 1 kg bricks from 0 to its max
+  if (e.implement === 'bodyweight' && e.loadable && kit.vest > 0) {
+    const out = [];
+    for (let w = 0; w <= kit.vest; w++) out.push({ weight: w });
+    return out;
+  }
   if (e.implement === 'kettlebell') return dumbbellLadder(kit.kettlebells || [], 1);
   return null;
 }
@@ -271,7 +277,8 @@ function stepVerdict(e, slot, sets, work, kit, prevVerdict) {
     const to = stepLoad(e, kit, work, 1);
     if (!to) return { verdict: 'hold', from, reason: 'Nothing heavier on the rack: add reps.' };
     const jump = cur > 0 ? (loadTotal(to) - cur) / cur : 0;
-    if (cur > 0 && jump > STEP_CAP + 0.001) {
+    // on a bodyweight lift the kilos are added to the body, so the cap does not apply
+    if (cur > 0 && e.implement !== 'bodyweight' && jump > STEP_CAP + 0.001) {
       return { verdict: 'hold', from, next: to, reason: 'Next load is ' + Math.round(jump * 100) + '% heavier: build reps first.' };
     }
     return { verdict: 'up', from, to, reason: anchor ? 'All work sets reached ' + target + '.' : 'All work sets reached the top of ' + range[0] + '–' + range[1] + '.' };

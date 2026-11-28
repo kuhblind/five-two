@@ -19,6 +19,7 @@ function defaultEquipment() {
       platePairs: [25, 20, 15, 10, 5, 1.25, 1.25],
       dumbbells: [8, 12, 16, 18, 20, 24],
       kettlebells: [4, 16, 18],
+      vest: 25,
     },
     other: { free: true, bars: { barbell: 20, trap_bar: 20 }, step: 2.5, dumbbellStep: 2 },
   };
@@ -46,6 +47,8 @@ function cleanEquipment(eq) {
       platePairs: cleanNumList(home.platePairs, 0.25, 50, 14, false),
       dumbbells: cleanNumList(home.dumbbells, 0.5, 100, 30, true).reverse(),
       kettlebells: cleanNumList(home.kettlebells, 0.5, 100, 30, true).reverse(),
+      // weight vest: max kg in 1 kg bricks; 0 = no vest
+      vest: isFinite(home.vest) && home.vest >= 0 && home.vest <= 60 ? Math.round(Number(home.vest)) : def.home.vest,
     },
     other: {
       free: true,

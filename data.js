@@ -577,12 +577,14 @@ const J4_BLOCKS = {
   UPPER2: ['inverted_row', 'overhead_press', 'push_up_plus', 'band_assisted_pull_up', 'face_pull'],
 };
 
-/* Journey 4 opens on the weights earned in Journey 3 (review 27 Nov 2026).
-   These overwrite the work weight; lifts not listed keep theirs. */
+/* Journey 4 week 1 is a form week: the P1 and P2 lifts open half a step
+   below what Journey 3 reached (his call, 28 Nov 2026), and the automatic
+   step takes them back up after the first clean session. These overwrite
+   the work weight; lifts not listed keep theirs. Inverted row: weight vest. */
 const J4_START = {
-  trap_bar_deadlift: 80.5, bench_press: 65, overhead_press: 42.5,
-  bulgarian_split_squat: { w: 20, count: 2 }, deficit_reverse_lunge: { w: 20, count: 2 },
-  chest_supported_row: { w: 24, count: 2 }, single_leg_hip_thrust: { w: 20, count: 1 },
+  trap_bar_deadlift: 78, bench_press: 62.5, overhead_press: 40,
+  bulgarian_split_squat: { w: 18, count: 2 }, deficit_reverse_lunge: { w: 18, count: 2 },
+  chest_supported_row: { w: 22.5, count: 2 }, inverted_row: 5, single_leg_hip_thrust: { w: 20, count: 1 },
   db_overhead_press: { w: 16, count: 2 }, tempo_curl: { w: 12, count: 2 },
   incline_triceps_ext: { w: 12, count: 2 }, farmers_carry: { w: 24, count: 2 },
 };

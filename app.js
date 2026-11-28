@@ -1,6 +1,6 @@
 /* app.js — 5+2 Journeys: views, accumulator engine, cardio timer, logging */
 // keep in sync with the CACHE name in sw.js
-const APP_VERSION = 'v44';
+const APP_VERSION = 'v45';
 
 let S = loadState() || normalizeState(seedState());
 saveState(S);
@@ -2735,6 +2735,12 @@ function setBarWeight(profile, bar, value) {
   save(); render();
 }
 
+function setVest(value) {
+  S.settings.equipment.home.vest = clampNum(value, 0, 60, S.settings.equipment.home.vest || 0);
+  S.settings.equipment = cleanEquipment(S.settings.equipment);
+  save(); render();
+}
+
 function equipmentCardHTML() {
   const eq = S.settings.equipment;
   const list = (key, label) => `<label class="field" for="add_${key}">${label}</label>
@@ -2760,6 +2766,8 @@ function equipmentCardHTML() {
     ${list('platePairs', 'Plates · one entry per pair')}
     ${list('dumbbells', 'Dumbbells · each as a pair')}
     ${list('kettlebells', 'Kettlebells')}
+    <label class="field" for="vestMax">Weight vest · max kg (1 kg bricks, 0 = none)</label>
+    <div class="stepper"><input class="val" id="vestMax" inputmode="numeric" value="${eq.home.vest || 0}" onchange="setVest(this.value)" aria-label="weight vest max kg"><span class="unit">kg</span></div>
     <p class="muted small mt">Barbell: ${totals.length} loads from ${totals[0]} to ${totals[totals.length - 1]} kg.</p>
   </div>
   <div class="card">

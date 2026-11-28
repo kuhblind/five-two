@@ -181,5 +181,11 @@ is('verdict: a linked lift never steps', E.stepVerdict(MED, 1, sets(68, [6, 6, 6
 is('verdict: a carry never steps', E.stepVerdict(CARRY4, 2, sets(24, [40, 40, 40], 2), { weight: 24, count: 2 }, HOME4, null), null);
 is('carry: dumbbells and kettlebells on one ladder', E.loadOptions(CARRY4, Object.assign({}, HOME4, { kettlebells: [4, 16, 18, 32] }), 2).map((o) => o.weight), [4, 8, 12, 16, 18, 20, 24, 32]);
 
+const INV = { id: 'inverted_row', implement: 'bodyweight', loadable: true, measure: 'reps', range: [8, 12] };
+const VEST = Object.assign({}, HOME4, { vest: 25 });
+is('vest: 1 kg bricks from 0 to 25', [E.loadOptions(INV, VEST).length, E.loadOptions(INV, VEST)[5], E.loadOptions(INV, VEST)[25]], [26, { weight: 5 }, { weight: 25 }]);
+is('vest: inverted row at 4 × 12 with 5 kg → 6 kg, no cap on bodyweight', E.stepVerdict(INV, 0, sets(5, [12, 12, 12, 12]), { weight: 5 }, VEST, null).to, { weight: 6 });
+is('vest: no vest → the old 2.5 kg free step', E.stepVerdict(INV, 0, sets(5, [12, 12, 12, 12]), { weight: 5 }, HOME4, null).to, { weight: 7.5 });
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
