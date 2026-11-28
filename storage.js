@@ -1,7 +1,7 @@
 /* storage.js — versioned localStorage persistence + normalization + export/import */
 
 const STORE_KEY = 'fivetwo.state';
-const STORE_VERSION = 13;
+const STORE_VERSION = 14;
 
 /* attr/url-safe id shape for anything interpolated into templates */
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]+$/;
@@ -398,6 +398,18 @@ function migrate(state) {
     });
     state.version = 13;
   }
+
+  // v13 -> v14: the sprint run-in and the timed-hold countdown were one
+  // setting, so turning it off for the circuit holds also took the 3-2-1 off
+  // the treadmill (found 28 Nov 2026). They split: holds keep the stored
+  // value, sprints get their run-in back (never off).
+  if (state.version === 13) {
+    if (!state.settings || typeof state.settings !== 'object') state.settings = {};
+    const was = state.settings.sprintLeadIn;
+    state.settings.holdLeadIn = (was >= 0 && was <= 10) ? Math.round(was) : 3;
+    if (!(was >= 1)) state.settings.sprintLeadIn = 3;
+    state.version = 14;
+  }
   return state;
 }
 
@@ -406,14 +418,17 @@ function migrate(state) {
 function normalizeState(state) {
   if (!state || typeof state !== 'object') return null;
 
-  const defaults = { cardioMinutes: 2, fontScale: 1, weightStep: 2.5, travelMode: false, sprintLeadIn: 3 };
+  const defaults = { cardioMinutes: 2, fontScale: 1, weightStep: 2.5, travelMode: false, sprintLeadIn: 3, holdLeadIn: 3 };
   state.settings = Object.assign({}, defaults, (state.settings && typeof state.settings === 'object') ? state.settings : {});
   if (![2, 3].includes(state.settings.cardioMinutes)) state.settings.cardioMinutes = 2;
   if (!(state.settings.fontScale >= 0.8 && state.settings.fontScale <= 1.6)) state.settings.fontScale = 1;
   if (![1.25, 2.5, 5].includes(state.settings.weightStep)) state.settings.weightStep = 2.5;
   state.settings.travelMode = !!state.settings.travelMode;
-  if (!(state.settings.sprintLeadIn >= 0 && state.settings.sprintLeadIn <= 10)) state.settings.sprintLeadIn = 3;
+  // the treadmill needs a run-in: the sprint countdown is never off
+  if (!(state.settings.sprintLeadIn >= 1 && state.settings.sprintLeadIn <= 10)) state.settings.sprintLeadIn = 3;
   state.settings.sprintLeadIn = Math.round(state.settings.sprintLeadIn);
+  if (!(state.settings.holdLeadIn >= 0 && state.settings.holdLeadIn <= 10)) state.settings.holdLeadIn = 3;
+  state.settings.holdLeadIn = Math.round(state.settings.holdLeadIn);
   state.settings.equipment = cleanEquipment(state.settings.equipment);
 
   if (!state.exercises || typeof state.exercises !== 'object') state.exercises = {};

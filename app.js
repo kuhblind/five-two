@@ -1,6 +1,6 @@
 /* app.js — 5+2 Journeys: views, accumulator engine, cardio timer, logging */
 // keep in sync with the CACHE name in sw.js
-const APP_VERSION = 'v45';
+const APP_VERSION = 'v46';
 
 let S = loadState() || normalizeState(seedState());
 saveState(S);
@@ -2048,7 +2048,7 @@ function startStation(si) {
   if (!s || s.dose.unit !== 'secs') return;
   stopTimer();
   primeAudio();
-  timer = stationTimer(si, s.dose.amount, s.dose.sides ? 1 : 0, S.settings.sprintLeadIn);
+  timer = stationTimer(si, s.dose.amount, s.dose.sides ? 1 : 0, S.settings.holdLeadIn);
   armTick();
   render();
 }
@@ -2059,7 +2059,7 @@ function stationTimerDone() {
   if (!c || c.phase !== 'circuit' || !t) return;
   if (t.side === 1) {
     // switch sides: always a count, there is a body to turn over
-    timer = stationTimer(t.station, t.total, 2, Math.max(3, S.settings.sprintLeadIn));
+    timer = stationTimer(t.station, t.total, 2, Math.max(3, S.settings.holdLeadIn));
     armTick();
     render();
     return;
@@ -2803,11 +2803,19 @@ function vSettings() {
       </div>
     </div>
     <div class="card">
-      <h3>Sprint lead-in</h3>
-      <p class="muted small">The 3-2-1 before a sprint or a timed hold. The interval itself is net.</p>
+      <h3>Sprint run-in</h3>
+      <p class="muted small">The countdown before each sprint and warm-up, to get the treadmill up to speed. The interval itself is net. Never off.</p>
+      <div class="row mt">
+        ${[1, 3, 5].map((v) =>
+          `<button class="btn-big grow ${st.sprintLeadIn === v ? '' : 'btn-ghost'}" onclick="S.settings.sprintLeadIn=${v};save();render()">${v} s</button>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <h3>Hold countdown</h3>
+      <p class="muted small">The 3-2-1 before a timed hold on the Core circuit. Separate from the sprint run-in.</p>
       <div class="row mt">
         ${[0, 1, 3, 5].map((v) =>
-          `<button class="btn-big grow ${st.sprintLeadIn === v ? '' : 'btn-ghost'}" onclick="S.settings.sprintLeadIn=${v};save();render()">${v === 0 ? 'Off' : v + ' s'}</button>`).join('')}
+          `<button class="btn-big grow ${st.holdLeadIn === v ? '' : 'btn-ghost'}" onclick="S.settings.holdLeadIn=${v};save();render()">${v === 0 ? 'Off' : v + ' s'}</button>`).join('')}
       </div>
     </div>
     ${equipmentCardHTML()}

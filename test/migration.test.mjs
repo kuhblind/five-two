@@ -35,9 +35,9 @@ const v11 = () => {
   return s;
 };
 
-is('store version is 13', M.STORE_VERSION, 13);
+is('store version is 14', M.STORE_VERSION, 14);
 let out = run(v11());
-is('v11 migrates to v13', out.version, 13);
+is('v11 migrates to v14', out.version, 14);
 is('migration adds the home equipment profile', out.settings.equipment, M.defaultEquipment());
 is('migration adds the sprint lead-in', out.settings.sprintLeadIn, 3);
 is('migration adds work, tests', [out.work, out.tests], [{}, []]);
@@ -59,6 +59,15 @@ const j3 = out.journeys.find((j) => j.id === 'j3');
 is('a v39 week plan keeps all seven days', j3.weekPlan, M.WEEK_PLAN_J3);
 is('a v39 scoreboard keeps rows without targets', j3.scoreboard.length, 4);
 is('the Core circuit day gets no pyramid block', 'CORE' in j3.blocks.early, false);
+
+// v13 -> v14: the sprint run-in and the hold countdown split (28 Nov 2026)
+const v13 = (lead) => { const x = withJ3(); x.version = 13; x.settings = Object.assign({}, x.settings, { sprintLeadIn: lead }); return x; };
+out = run(v13(0));
+is('v13 with the countdown off: sprints get 3 s back, holds stay off', [out.version, out.settings.sprintLeadIn, out.settings.holdLeadIn], [14, 3, 0]);
+out = run(v13(5));
+is('v13 with 5 s: both keep 5', [out.settings.sprintLeadIn, out.settings.holdLeadIn], [5, 5]);
+out = run(Object.assign(v13(3), { version: 14, settings: Object.assign({}, v13(3).settings, { sprintLeadIn: 0, holdLeadIn: 0 }) }));
+is('the sprint run-in can never be stored as off', [out.settings.sprintLeadIn, out.settings.holdLeadIn], [3, 0]);
 
 // work weights, tests, missed kinds, set fields
 let s = withJ3();
@@ -156,7 +165,7 @@ if (fixture && fs.existsSync(fixture)) {
   const raw = JSON.parse(fs.readFileSync(fixture, 'utf8'));
   const res = run(raw);
   is('fixture: loads', !!res, true);
-  is('fixture: version 13', res.version, 13);
+  is('fixture: version 14', res.version, 14);
   is('fixture: session count unchanged', res.sessions.length, raw.sessions.length);
   is('fixture: no field of any old session altered', JSON.stringify(res.sessions) === JSON.stringify(raw.sessions), true);
   is('fixture: journeys unchanged', JSON.stringify(res.journeys) === JSON.stringify(raw.journeys), true);

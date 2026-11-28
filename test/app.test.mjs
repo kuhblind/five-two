@@ -69,8 +69,9 @@ has('fresh install: home renders', A.html(), 'Next up');
 has('fresh install: no render error', A.html(), BROKEN, false);
 ['journal', 'progress', 'program', 'settings', 'activation', 'deactivation'].forEach((v) => has('fresh install: ' + v + ' renders', A.view(v), BROKEN, false));
 has('settings: equipment section', A.view('settings'), 'Equipment · home');
-has('settings: sprint lead-in', A.html(), 'Sprint lead-in');
-is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v45', 13]);
+has('settings: sprint run-in', A.html(), 'Sprint run-in');
+has('settings: hold countdown', A.html(), 'Hold countdown');
+is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v46', 14]);
 is('sw cache name matches the app version', /const CACHE = 'fivetwo-(v\d+)'/.exec(read('sw.js'))[1], A.$('APP_VERSION'));
 is('sw caches every script the page loads',
   [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((f) => !read('sw.js').includes(`'${f}'`)), []);
