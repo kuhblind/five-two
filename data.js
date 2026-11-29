@@ -300,6 +300,9 @@ const SEED_EXERCISES = [
   { id: 'prone_y_raise', name: 'Prone Y raise (Blackburn)', group: 'upper', measure: 'reps', bucket: '13-16', pattern: 'raise', snack: true,
     cue: 'Face down, thumbs up, arms to a Y',
     desc: 'Face down on the floor or a bench, forehead resting, arms hanging with the thumbs pointing up. Lift both arms up and out into a Y, in line with the ears, taking two seconds. Hold one second at the top: the squeeze belongs low between the shoulder blades. Lower in three seconds. Start with no weight at all; 1 to 2 kg is plenty later. If the shoulders rise toward the ears, the weight is too heavy.' },
+  { id: 'prone_y_hold', name: 'Prone Y hold (isometric)', group: 'upper', measure: 'secs', bucket: null, pattern: 'hold', snack: true,
+    cue: 'Face down, thumbs up, hold the Y',
+    desc: 'Face down on the floor or a bench, forehead resting, thumbs pointing up. Lift both arms up and out into a Y, in line with the ears, and hold them there. The work belongs low between the shoulder blades, with the neck long and the ribs down. Breathe normally. End the hold the moment the shoulders rise toward the ears or the lower back arches: that is the lower trap handing over. No weight at all; add seconds before anything else. This one is not taken to failure.' },
   { id: 'wall_slide_band', name: 'Wall slide (band)', group: 'upper', measure: 'reps', bucket: '9-12', pattern: 'press', snack: true,
     cue: 'Forearms on the wall, push out, slide up',
     desc: 'Stand facing a wall, forearms flat on it, a light loop band around both wrists. Press the forearms into the wall and out against the band, and keep pressing throughout. Slide the arms slowly up the wall over three seconds as far as they go without the shoulders shrugging, then lower over three seconds. The push into the wall is the serratus working. If the shoulders climb toward the ears, stop the slide lower.' },
@@ -594,11 +597,11 @@ const J4_SCOREBOARD = J3_SCOREBOARD;
 /* The five rules that move weight and reps. Shown on Home and, one at a
    time, on the exercise they govern. */
 const GOLDEN_RULES = [
-  { key: 'anchor', text: '4-set lift: one warm-up, then three work sets at one weight. All three clean: up one step next time.' },
-  { key: 'range', text: '5-set lift: stay in the rep range. Up only when all four work sets reach the top.' },
-  { key: 'miss', text: 'Missed twice: 10% off, then rebuild.' },
-  { key: 'back', text: 'A set ends at the first change in back position, whatever the count. Trap bar: six reps at most.' },
-  { key: 'light', text: 'Light slots stay light. The 2- and 1-set lifts end with reps to spare, never a max.' },
+  { key: 'anchor', title: 'Three clean, one step up', text: '4-set lift: one warm-up, then three work sets at one weight.' },
+  { key: 'range', title: 'Reps first, then load', text: '5-set lift: up only when all four work sets reach the top of the range.' },
+  { key: 'miss', title: 'Missed twice, 10% off', text: 'Then rebuild from there.' },
+  { key: 'back', title: 'The back ends the set', text: 'At the first change in back position, whatever the count. Trap bar: six reps at most.' },
+  { key: 'light', title: 'Light stays light', text: 'The 2- and 1-set lifts end with reps to spare, never a max.' },
 ];
 
 /* Core and stability day: a two-block circuit, not a pyramid. A station is a
@@ -763,14 +766,15 @@ const SNACK_SESSIONS = {
     name: 'Volume',
     freq: '2×/week',
     minutes: 12,
-    blurb: 'Delts, calves, arms and rear delts — the volume the pyramid cannot hold.',
-    intro: 'Run as a circuit, no rest between exercises. Light loads are fine, but take the last round close to failure.',
+    blurb: 'Delts, calves, arms and rear delts — the volume the pyramid cannot hold. Ends with a lower-trap hold.',
+    intro: 'Run as a circuit, no rest between exercises. Light loads are fine, but take the last round close to failure. The prone Y hold at the end is the exception: clean position, stop early.',
     items: [
       { ex: 'lateral_raise', target: '4 × 12–20' },
       { ex: 'calf_raise', target: '4 × 10–15 · standing' },
       { ex: 'tibialis_raise', target: '3 × 13–16' },
       { ex: 'african_curl', target: '3 × 10–15' },
       { ex: 'band_pull_apart', target: '2–3 × 15–20' },
+      { ex: 'prone_y_hold', target: '3 × 20–30 s · no weight, not to failure' },
     ],
   },
 };

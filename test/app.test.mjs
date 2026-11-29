@@ -71,7 +71,7 @@ has('fresh install: no render error', A.html(), BROKEN, false);
 has('settings: equipment section', A.view('settings'), 'Equipment · home');
 has('settings: sprint run-in', A.html(), 'Sprint run-in');
 has('settings: hold countdown', A.html(), 'Hold countdown');
-is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v47', 14]);
+is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v48', 14]);
 is('sw cache name matches the app version', /const CACHE = 'fivetwo-(v\d+)'/.exec(read('sw.js'))[1], A.$('APP_VERSION'));
 is('sw caches every script the page loads',
   [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((f) => !read('sw.js').includes(`'${f}'`)), []);
@@ -430,6 +430,15 @@ has('… and renders', B.html(), BROKEN, false);
   let h = G.view('home');
   has('J4: golden rules on Home', h, 'Golden rules');
   has('J4: rule 4 on Home', h, 'Trap bar: six reps at most.');
+  is('J4: each rule is a headline plus its condition', [h.split('class="rule-title"').length - 1, h.includes('Three clean, one step up'), h.includes('Light stays light')], [5, true, true]);
+  {
+    const v = G.view('snack', { key: 'volume' });
+    has('Volume: the isometric prone Y hold is on the page', v, 'Prone Y hold (isometric)');
+    has('Volume: … with its dose', v, '3 × 20–30 s · no weight, not to failure');
+    is('Volume: … counted in seconds, last of six', [v.split('class="exname"').length - 1, v.includes('6 · Prone Y hold')], [6, true]);
+    is('Volume: the hold is never offered as a soreness swap or in a session', [G.$("ex('prone_y_hold').snack"), G.$("ex('prone_y_hold').measure")], [true, 'secs']);
+    G.view('home');
+  }
   G.view('program');
   is('J4: program label for Thursday', G.$("slotSchemeLabel(ex('trap_bar_deadlift'), 1, 'work3')"), 'warm-up, then 3 × 5');
   has('J4: program shows the Monday link', G.html(), '85% of Trap bar deadlift · 3 × 6');

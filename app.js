@@ -1,6 +1,6 @@
 /* app.js — 5+2 Journeys: views, accumulator engine, cardio timer, logging */
 // keep in sync with the CACHE name in sw.js
-const APP_VERSION = 'v47';
+const APP_VERSION = 'v48';
 
 let S = loadState() || normalizeState(seedState());
 saveState(S);
@@ -1437,9 +1437,14 @@ function vHome() {
 }
 
 function rulesCardHTML() {
-  return `<div class="card">
+  return `<div class="card rules-card">
     <h3>Golden rules</h3>
-    ${GOLDEN_RULES.map((r, i) => `<p class="small rule">${i + 1}. ${esc(r.text)}</p>`).join('')}
+    <ol class="rules">
+      ${GOLDEN_RULES.map((r, i) => `<li><span class="rule-n" aria-hidden="true">${i + 1}</span><div class="grow">
+        <div class="rule-title">${esc(r.title)}</div>
+        <p class="rule-text">${esc(r.text)}</p>
+      </div></li>`).join('')}
+    </ol>
   </div>`;
 }
 

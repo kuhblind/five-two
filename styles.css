@@ -499,3 +499,17 @@ label.field { display: block; margin: 0.8rem 0 0.3rem; color: var(--muted); font
 .eq-add { margin-top: 0.5rem; }
 .eq-add input { flex: 1; }
 .eq-add button { flex-shrink: 0; }
+
+/* golden rules: a numbered list, the rule as a headline and its condition beneath */
+.rules { list-style: none; margin: 0.2rem 0 0; padding: 0; }
+.rules li { display: flex; align-items: flex-start; gap: 0.8rem; padding: 0.7rem 0; border-top: 1px solid var(--hairline); }
+.rules li:first-child { border-top: 0; padding-top: 0.3rem; }
+.rules li:last-child { padding-bottom: 0.1rem; }
+.rule-n {
+  flex: 0 0 auto; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--display); font-weight: 700; font-size: 1.05rem; line-height: 1;
+  color: var(--accent); border: 1px solid rgba(var(--accent-rgb), 0.45); background: rgba(var(--accent-rgb), 0.08);
+}
+.rule-title { font-family: var(--display); font-weight: 600; font-size: 1.2rem; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text); }
+.rule-text { margin: 0.2rem 0 0; font-size: 0.88rem; line-height: 1.35; color: var(--muted); }
