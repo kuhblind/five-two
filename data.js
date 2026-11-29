@@ -153,9 +153,9 @@ const SEED_EXERCISES = [
   { id: 'wall_sit', name: 'Wall sit', group: 'legs', measure: 'secs', bucket: null, pattern: 'hold',
     cue: 'Knees at 90°, back flat on wall',
     desc: 'Back flat against the wall. Slide down until the thighs are parallel and the knees sit at 90° directly above the ankles. Hands off the legs, breathe continuously, never hold the breath. Best done FRESH on non-leg days, several two-minute holds; start shallower and progress the angle over weeks. Logged in seconds.' },
-  { id: 'slider_leg_curl', range: [8, 12], name: 'Slider leg curl', group: 'legs', measure: 'reps', bucket: '9-12', pattern: 'bridge',
-    cue: 'Bridge up, curl the heels in, hips stay high',
-    desc: 'On your back, heels on sliders, a towel on smooth floor, or a Swiss ball. Bridge the hips up and keep them up. Curl the heels toward the glutes for two seconds, then push them slowly back out over three seconds without the hips dropping. The best hamstring builder without a machine. Shorten the range before you let the hips sag.' },
+  { id: 'slider_leg_curl', range: [8, 15], name: 'Sliding hamstring curl', group: 'legs', measure: 'reps', bucket: '9-12', pattern: 'bridge',
+    cue: 'Hips up, pull the heels to the glutes, hips stay high',
+    desc: 'Lie on your back with the heels on furniture sliders, or on towels on a smooth floor. Raise the hips and keep them up. Pull the heels toward the glutes over two seconds, then push them slowly back out over three seconds without the hips dropping. 8 to 15 repetitions. Shorten the range before you let the hips sag.' },
   { id: 'seated_calf_raise', name: 'Seated calf raise', group: 'legs', measure: 'reps', bucket: '13-16', pattern: 'raise',
     cue: 'Knees bent 90°, weight on thighs, slow stretch',
     desc: 'Sit on a bench, balls of the feet on a plate or step, dumbbells resting on the thighs. With the knees bent at 90°, lower the heels for two seconds into a full stretch, pause, then rise onto the toes and squeeze one second. The bent knee shifts the work to the soleus, which sets your ankle mobility and squat depth.' },
@@ -196,7 +196,7 @@ const SEED_EXERCISES = [
   { id: 'push_up_plus', range: [10, 15], loadable: true, name: 'Push-up plus', group: 'upper', measure: 'reps', bucket: '13-16', pattern: 'push',
     cue: 'Push-up, then keep pushing at the top so the blades spread',
     desc: 'A normal push-up first: hands under the shoulders (on dumbbells for straight wrists and more depth), body one rigid line, chest down to a fist-height above the floor over two seconds, elbows about 45°. Then the part that matters. At the top, with the arms already locked straight, keep pushing the floor away so the shoulder blades slide apart around the ribcage and the upper back rounds slightly. Hold that end position one second, then let the blades settle back before the next rep. Those last few centimetres train the serratus anterior, the muscle that holds the shoulder blade flat against the ribs. The hips never sag and never pike. Feet elevated, or a weight vest, once 16 clean reps feel easy.' },
-  { id: 'african_curl', name: 'African curl', group: 'upper', measure: 'reps', bucket: '9-12', pattern: 'pull',
+  { id: 'african_curl', range: [8, 12], name: 'African curl', group: 'upper', measure: 'reps', bucket: '9-12', pattern: 'pull',
     cue: 'Alternate: one curl palms up, next one hammer',
     desc: 'Standing, a dumbbell in each hand, elbows pinned to the ribs and staying there the whole set. Curl up with the palms facing up and squeeze at the top. Lower under control, rotating the palms to face each other on the way down, and curl straight back up in that neutral hammer position. Keep alternating — supinated, hammer, supinated — one curl is one rep. The hammer half loads the brachialis and brachioradialis, where visible arm thickness comes from. Elbows never drift forward and the shoulders never swing.' },
   { id: 'overhead_press', scheme: 'topset', barbell: true, name: 'Overhead press', group: 'upper', measure: 'reps', bucket: '9-12', pattern: 'press',
@@ -480,7 +480,7 @@ const TRAVEL_SUBS = {
   farmers_carry: 'plank_hold', suitcase_carry: 'side_plank',
   seated_calf_raise: 'calf_raise',
   // v39
-  nordic_curl: 'slider_leg_curl', tempo_curl: 'band_curl', incline_triceps_ext: 'band_triceps_pushdown',
+  nordic_curl: 'slider_leg_curl', tempo_curl: 'band_curl', african_curl: 'band_curl', incline_triceps_ext: 'band_triceps_pushdown',
   db_overhead_press: 'band_overhead_press', body_saw: 'walkout', spanish_squat: 'wall_sit',
 };
 
@@ -574,8 +574,8 @@ const J3_SCOREBOARD = [
    the work weight after a session when the rule is met (stepVerdict); holding
    is one tap on the summary. */
 const J4_BLOCKS = {
-  LEGS1:  ['bulgarian_split_squat', 'trap_bar_medium', 'single_leg_hip_thrust', 'slider_leg_curl', 'tempo_curl'],
-  LEGS2:  ['deficit_reverse_lunge', 'trap_bar_deadlift', 'farmers_carry', 'nordic_curl', 'tempo_curl'],
+  LEGS1:  ['bulgarian_split_squat', 'trap_bar_medium', 'single_leg_hip_thrust', 'slider_leg_curl', 'african_curl'],
+  LEGS2:  ['deficit_reverse_lunge', 'trap_bar_deadlift', 'farmers_carry', 'nordic_curl', 'african_curl'],
   UPPER1: ['chest_supported_row', 'bench_press', 'incline_triceps_ext', 'db_overhead_press', 'face_pull'],
   UPPER2: ['inverted_row', 'overhead_press', 'push_up_plus', 'band_assisted_pull_up', 'face_pull'],
 };
@@ -588,7 +588,7 @@ const J4_START = {
   trap_bar_deadlift: 78, bench_press: 62.5, overhead_press: 40,
   bulgarian_split_squat: { w: 18, count: 2 }, deficit_reverse_lunge: { w: 18, count: 2 },
   chest_supported_row: { w: 22.5, count: 2 }, inverted_row: 5, single_leg_hip_thrust: { w: 20, count: 1 },
-  db_overhead_press: { w: 16, count: 2 }, tempo_curl: { w: 12, count: 2 },
+  db_overhead_press: { w: 16, count: 2 }, african_curl: { w: 12, count: 2 },
   incline_triceps_ext: { w: 12, count: 2 }, farmers_carry: { w: 24, count: 2 },
 };
 

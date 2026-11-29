@@ -35,9 +35,9 @@ const v11 = () => {
   return s;
 };
 
-is('store version is 14', M.STORE_VERSION, 14);
+is('store version is 15', M.STORE_VERSION, 15);
 let out = run(v11());
-is('v11 migrates to v14', out.version, 14);
+is('v11 migrates to v15', out.version, 15);
 is('migration adds the home equipment profile', out.settings.equipment, M.defaultEquipment());
 is('migration adds the sprint lead-in', out.settings.sprintLeadIn, 3);
 is('migration adds work, tests', [out.work, out.tests], [{}, []]);
@@ -63,7 +63,7 @@ is('the Core circuit day gets no pyramid block', 'CORE' in j3.blocks.early, fals
 // v13 -> v14: the sprint run-in and the hold countdown split (28 Nov 2026)
 const v13 = (lead) => { const x = withJ3(); x.version = 13; x.settings = Object.assign({}, x.settings, { sprintLeadIn: lead }); return x; };
 out = run(v13(0));
-is('v13 with the countdown off: sprints get 3 s back, holds stay off', [out.version, out.settings.sprintLeadIn, out.settings.holdLeadIn], [14, 3, 0]);
+is('v13 with the countdown off: sprints get 3 s back, holds stay off', [out.version, out.settings.sprintLeadIn, out.settings.holdLeadIn], [15, 3, 0]);
 out = run(v13(5));
 is('v13 with 5 s: both keep 5', [out.settings.sprintLeadIn, out.settings.holdLeadIn], [5, 5]);
 out = run(Object.assign(v13(3), { version: 14, settings: Object.assign({}, v13(3).settings, { sprintLeadIn: 0, holdLeadIn: 0 }) }));
@@ -159,13 +159,38 @@ is('a well-formed round entry list survives a reload', run(s).current.roundEntri
 s.current = { journeyId: 'j3', week: 1, dayIndex: 2, dayType: 'CORE', phase: 'circuit', blocks: [0, 1], bi: 0, round: 1, log: [] };
 is('a circuit without done/pick maps gets them', [run(s).current.done, run(s).current.pick], [{}, {}]);
 
+// --- v14 -> v15: a started Journey 4 swaps the tempo curl for the African curl ---
+{
+  const mk = () => {
+    const x = withJ3(); x.version = 14;
+    const j3 = x.journeys[x.journeys.length - 1];
+    const j4 = JSON.parse(JSON.stringify(j3));
+    j4.id = 'j4'; j4.name = 'Journey 4'; j4.loading = 'work3';
+    ['early', 'late'].forEach((b) => { j4.blocks[b].LEGS1[4] = 'tempo_curl'; j4.blocks[b].LEGS2[4] = 'tempo_curl'; });
+    x.journeys.push(j4); x.activeJourneyId = 'j4';
+    x.work = Object.assign({}, x.work, { tempo_curl: { weight: 12, count: 2 } });
+    x.sessions = [{ id: 's-old', ts: 1, journeyId: j3.id, week: 1, dayIndex: 0, dayType: 'LEGS1', travel: false, sets: [{ round: 5, ex: 'tempo_curl', amount: 8, weight: 12, count: 2 }], cardio: [] }];
+    return x;
+  };
+  const before = mk();
+  const j3Before = JSON.stringify(before.journeys[before.journeys.length - 2]);
+  const res = run(mk());
+  const j4 = res.journeys.find((j) => j.id === 'j4');
+  is('v15: Journey 4 leg days end on the African curl', [res.version, j4.blocks.early.LEGS1[4], j4.blocks.early.LEGS2[4], j4.blocks.late.LEGS1[4], j4.blocks.late.LEGS2[4]], [15, 'african_curl', 'african_curl', 'african_curl', 'african_curl']);
+  is('v15: … with a work weight of 2 × 12', res.work.african_curl, { weight: 12, count: 2 });
+  is('v15: the Journey 3 program keeps the tempo curl', JSON.stringify(res.journeys.find((j) => j.id !== 'j4' && j.scheme === 'v39')) === j3Before, true);
+  is('v15: logged tempo-curl sets are untouched', res.sessions[0].sets[0].ex, 'tempo_curl');
+  const back = run(res); back.journeys.find((j) => j.id === 'j4').blocks.early.LEGS1[4] = 'tempo_curl';
+  is('v15: one-time, a tempo curl put back by hand stays', run(back).journeys.find((j) => j.id === 'j4').blocks.early.LEGS1[4], 'tempo_curl');
+}
+
 // --- the real export, when present (never copied into the repo) ---
 const fixture = process.env.FIVE_TWO_FIXTURE;
 if (fixture && fs.existsSync(fixture)) {
   const raw = JSON.parse(fs.readFileSync(fixture, 'utf8'));
   const res = run(raw);
   is('fixture: loads', !!res, true);
-  is('fixture: version 14', res.version, 14);
+  is('fixture: version 15', res.version, 15);
   is('fixture: session count unchanged', res.sessions.length, raw.sessions.length);
   is('fixture: no field of any old session altered', JSON.stringify(res.sessions) === JSON.stringify(raw.sessions), true);
   is('fixture: journeys unchanged', JSON.stringify(res.journeys) === JSON.stringify(raw.journeys), true);

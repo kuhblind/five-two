@@ -1,7 +1,7 @@
 /* storage.js — versioned localStorage persistence + normalization + export/import */
 
 const STORE_KEY = 'fivetwo.state';
-const STORE_VERSION = 14;
+const STORE_VERSION = 15;
 
 /* attr/url-safe id shape for anything interpolated into templates */
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]+$/;
@@ -409,6 +409,30 @@ function migrate(state) {
     state.settings.holdLeadIn = (was >= 0 && was <= 10) ? Math.round(was) : 3;
     if (!(was >= 1)) state.settings.sprintLeadIn = 3;
     state.version = 14;
+  }
+
+  // v14 -> v15: Journey 4 swaps the tempo curl for the African curl (his call,
+  // 29 Nov 2026, the day he started the journey). A journey already created
+  // from the Journey 4 program follows; older journeys and every logged
+  // session keep the tempo curl. One-time, so he can put it back by hand.
+  if (state.version === 14) {
+    let swapped = false;
+    (Array.isArray(state.journeys) ? state.journeys : []).forEach((j) => {
+      if (!j || j.loading !== 'work3' || !j.blocks || typeof j.blocks !== 'object') return;
+      Object.keys(j.blocks).forEach((b) => {
+        const days = j.blocks[b];
+        if (!days || typeof days !== 'object') return;
+        Object.keys(days).forEach((d) => {
+          if (!Array.isArray(days[d]) || days[d].includes('african_curl')) return;
+          days[d] = days[d].map((id) => { if (id === 'tempo_curl') { swapped = true; return 'african_curl'; } return id; });
+        });
+      });
+    });
+    if (swapped) {
+      if (!state.work || typeof state.work !== 'object') state.work = {};
+      if (!state.work.african_curl) state.work.african_curl = { weight: 12, count: 2 };
+    }
+    state.version = 15;
   }
   return state;
 }

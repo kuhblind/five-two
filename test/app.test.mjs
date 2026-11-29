@@ -71,7 +71,7 @@ has('fresh install: no render error', A.html(), BROKEN, false);
 has('settings: equipment section', A.view('settings'), 'Equipment · home');
 has('settings: sprint run-in', A.html(), 'Sprint run-in');
 has('settings: hold countdown', A.html(), 'Hold countdown');
-is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v48', 14]);
+is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v49', 15]);
 is('sw cache name matches the app version', /const CACHE = 'fivetwo-(v\d+)'/.exec(read('sw.js'))[1], A.$('APP_VERSION'));
 is('sw caches every script the page loads',
   [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((f) => !read('sw.js').includes(`'${f}'`)), []);
@@ -426,6 +426,8 @@ has('… and renders', B.html(), BROKEN, false);
   is('J4: Monday and Thursday anchors', [j4.blocks.early.LEGS1[1], j4.blocks.early.LEGS2[1], j4.blocks.early.LEGS2[2]], ['trap_bar_medium', 'trap_bar_deadlift', 'farmers_carry']);
   is('J4: form-week weights overwrite the old ones', [G.S().work.trap_bar_deadlift, G.S().work.overhead_press, G.S().work.db_overhead_press, G.S().work.bulgarian_split_squat, G.S().work.inverted_row], [{ weight: 78 }, { weight: 40 }, { weight: 16, count: 2 }, { weight: 18, count: 2 }, { weight: 5 }]);
   has('J4: weight vest in Settings', G.view('settings'), 'Weight vest');
+  is('J4: African curl closes both leg days, at 2 × 12', [j4.blocks.early.LEGS1[4], j4.blocks.early.LEGS2[4], j4.blocks.late.LEGS1[4], G.S().work.african_curl], ['african_curl', 'african_curl', 'african_curl', { weight: 12, count: 2 }]);
+  is('J4: sliding hamstring curl, 8 to 15', [G.$("ex('slider_leg_curl').name"), G.$("exRange(ex('slider_leg_curl'))")], ['Sliding hamstring curl', [8, 15]]);
   is('J4: the Monday lift has no work weight of its own', 'trap_bar_medium' in G.S().work, false);
   let h = G.view('home');
   has('J4: golden rules on Home', h, 'Golden rules');
