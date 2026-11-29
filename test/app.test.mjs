@@ -71,7 +71,7 @@ has('fresh install: no render error', A.html(), BROKEN, false);
 has('settings: equipment section', A.view('settings'), 'Equipment · home');
 has('settings: sprint run-in', A.html(), 'Sprint run-in');
 has('settings: hold countdown', A.html(), 'Hold countdown');
-is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v46', 14]);
+is('app and store versions', [A.$('APP_VERSION'), A.S().version], ['v47', 14]);
 is('sw cache name matches the app version', /const CACHE = 'fivetwo-(v\d+)'/.exec(read('sw.js'))[1], A.$('APP_VERSION'));
 is('sw caches every script the page loads',
   [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((f) => !read('sw.js').includes(`'${f}'`)), []);
@@ -470,6 +470,30 @@ has('… and renders', B.html(), BROKEN, false);
   is('J4 Thu: taking the step again → 80.5', G.S().work.trap_bar_deadlift, { weight: 80.5 });
   is('J4: Monday follows Thursday (85% of 80.5)', G.$("scaleLoad(ex('trap_bar_medium'), kitFor(null), workFor('trap_bar_deadlift'), 0.85)"), { weight: 68 });
   is('J4: steps survive a reload', G.saved().sessions.filter((x) => Array.isArray(x.steps)).length, 2);
+
+  // Sunday: the inverted row walks the weight vest in 1 kg bricks, 0 to 25
+  G.view('home');
+  G.$("startSession(1, 6, 'home')");
+  {
+    const vestAt = () => G.S().current.roundEntries[0].weight;
+    has('J4 Sun: vest stepper on the inverted row', G.html(), 'weight vest · 1 kg steps to 25 kg');
+    G.$('typeEntryLoad(0, 0)');
+    const walk = [vestAt()];
+    for (let k = 0; k < 27; k++) { G.$('stepEntryLoad(0, 1)'); walk.push(vestAt()); }
+    is('J4 Sun: + walks 0, 1, 2 … 25 and stops there', walk, Array.from({ length: 26 }, (_, k) => k).concat([25, 25]));
+    for (let k = 0; k < 27; k++) G.$('stepEntryLoad(0, -1)');
+    is('J4 Sun: − walks back down to 0 and stops', vestAt(), 0);
+    G.$('typeEntryLoad(0, 4.5)');
+    G.$('stepEntryLoad(0, 1)');
+    is('J4 Sun: a typed 4.5 snaps to a whole kilo, + gives the next one', vestAt(), 5);
+    G.$('typeEntryLoad(0, 40)');
+    is('J4 Sun: typing past the vest stops at 25', vestAt(), 25);
+    G.$('typeEntryLoad(0, 5)');
+    G.$('commitRound()'); G.$('finishCardio()');
+    is('J4 Sun: the work weight follows the stepper', [G.S().work.inverted_row, vestAt()], [{ weight: 5 }, 5]);
+    has('J4 Sun: the barbell keeps its plate note', G.html(), 'per side');
+    G.$('abandonSession()');
+  }
 
   // a hotel-room session never moves the home weight
   G.view('home');

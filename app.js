@@ -1,6 +1,6 @@
 /* app.js — 5+2 Journeys: views, accumulator engine, cardio timer, logging */
 // keep in sync with the CACHE name in sw.js
-const APP_VERSION = 'v46';
+const APP_VERSION = 'v47';
 
 let S = loadState() || normalizeState(seedState());
 saveState(S);
@@ -1486,6 +1486,18 @@ function loadControlHTML(i, en, e) {
       ${e.implement === 'dumbbell' ? `<div class="seg" role="group" aria-label="number of dumbbells">
         ${[1, 2].map((n) => `<button class="${count === n ? 'on' : ''}" onclick="setBellCount(${i}, ${n})" aria-pressed="${count === n}">${n} × ${en.weight} kg</button>`).join('')}
       </div>` : ''}
+    </div>`;
+  }
+  if (options && options.length) {
+    // weight vest on a bodyweight lift: the stepper walks its 1 kg bricks
+    return `<div class="load-col">
+      <div class="stepper">
+        <button onclick="stepEntryLoad(${i}, -1)" aria-label="lighter">−</button>
+        <input class="val" inputmode="decimal" value="${en.weight}" onchange="typeEntryLoad(${i}, this.value)" aria-label="kg">
+        <button onclick="stepEntryLoad(${i}, 1)" aria-label="heavier">+</button>
+        <span class="unit">kg</span>
+      </div>
+      <div class="load-note">weight vest · 1 kg steps to ${options[options.length - 1].weight} kg</div>
     </div>`;
   }
   const step = kit.free ? kit.step : S.settings.weightStep;
